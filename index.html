@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta name="robots" content="noindex, nofollow">
+<meta name="description" content="虚拟掘进巷道的三维漫游、三分量微震监测与震源复核。全部数据为仿真。">
+<link rel="preload" href="./preview/1.png" as="image">
+<style>#boot{isolation:isolate}#boot::before{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(#04131de0,#01101ad6),url('./preview/1.png') center/cover}</style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>掘进巷道 · 微震监测 | 仿真演示</title>
+<link rel="icon" href="./mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="./styles.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+</head>
+<body>
+<canvas id="world" aria-label="掘进巷道三维场景，拖动转动视角，使用方向键移动"></canvas>
+<div id="shade" class="ui"></div>
+<header class="ui">
+  <div class="brand"><img src="mark.svg" alt=""><h1>掘进巷道 <span>·</span> 微震监测</h1><span class="badge">仿真演示</span></div>
+  <nav aria-label="显示模式">
+    <button data-mode="tour" class="active"><i data-i="cube"></i>巷道漫游</button>
+    <button data-mode="cutaway"><i data-i="layers"></i>震源剖视</button>
+    <button data-mode="analysis"><i data-i="signal"></i>信号分析</button>
+  </nav>
+  <div class="status"><span id="online" class="online"></span><span id="stationCount">阵列连接中</span>
+    <span class="divider"></span>
+    <button id="sound" class="icon" aria-label="开启环境音效" title="开启环境音效"><i data-i="muted"></i></button>
+    <button id="fullscreen" class="icon" aria-label="进入全屏" title="进入全屏"><i data-i="full"></i></button>
+  </div>
+</header>
+
+<main class="ui" id="main">
+  <div class="loc"><i data-i="location"></i><b id="mileage">K0+000</b><span class="divider"></span><span id="motion">自动巡游</span></div>
+  <div id="waveLegend" class="loc" hidden><span><span class="pColor">P</span> / <span class="sColor">S</span> 波前 · 14 ms 慢放示意</span><span class="divider"></span><span>拖动旋转　滚轮缩放</span></div>
+  <aside id="rail" class="glass" aria-label="场景工具">
+    <button id="tour" class="icon active" aria-label="自动巡游"><i data-i="route"></i></button>
+    <button id="home" class="icon" aria-label="回到迎头"><i data-i="target"></i></button>
+    <button id="lamp" class="icon" aria-label="头灯  H"><i data-i="lamp"></i></button>
+    <em></em>
+    <button id="devices" class="icon" aria-label="设备索引"><i data-i="devices"></i></button>
+    <button id="clean" class="icon" aria-label="纯净画面  C"><i data-i="clean"></i></button>
+    <button id="help" class="icon" aria-label="操作指南  ?"><i data-i="help"></i></button>
+  </aside>
+  <aside id="drawer" class="glass" hidden></aside>
+  <aside id="panel" class="glass">
+    <div class="panelTitle"><h2 id="panelTitle"></h2><button id="fold" class="icon mini" aria-label="收起面板" title="收起面板"><i data-i="close"></i></button></div>
+    <div id="panelBody"></div>
+  </aside>
+  <button id="unfold" class="icon glass" aria-label="展开监测面板" title="展开监测面板" hidden><i data-i="panel"></i><span id="panelChip"></span></button>
+  <div id="compactTools" class="glass" aria-label="场景快捷操作">
+    <button id="openDevices"><i data-i="devices"></i>设备</button>
+    <button id="openEvents"><i data-i="signal"></i>事件 <span id="compactCount">0</span></button>
+    <button id="openTools" aria-expanded="false" aria-controls="rail"><i data-i="layers"></i>工具</button>
+  </div>
+  <button id="alert" hidden></button>
+  <div id="notice" role="status" hidden></div>
+</main>
+
+<footer class="glass ui">
+  <div class="scope">
+    <div class="channel">
+      <h2><i data-i="signal"></i>三分量波形</h2>
+      <label class="select"><select id="station" aria-label="监测台站"></select><i data-i="down"></i></label>
+      <span id="fs"></span>
+    </div>
+    <div class="stream"><canvas id="stream" aria-label="X、Y、Z 三个分量的质点速度波形"></canvas></div>
+    <div class="events">
+      <button id="eventLog" aria-label="展开事件目录">微震事件 <b id="eventCount">0</b><i data-i="next"></i></button>
+      <div id="latest"></div>
+    </div>
+  </div>
+  <div class="transport">
+    <button id="play" class="icon round" aria-label="暂停" title="暂停  空格"><i data-i="pause"></i></button>
+    <button id="restart" class="icon" aria-label="重新演示" title="重新演示"><i data-i="restart"></i></button>
+    <div class="clock"><strong id="time">00:00.0</strong><span> / </span><span id="duration">01:30</span></div>
+    <button id="toggleScope" aria-label="展开波形" aria-expanded="false"><i data-i="signal"></i>波形</button>
+    <div class="timeline">
+      <div id="phases" aria-label="跳转工况"></div>
+      <div id="bar"><div id="progress"></div><div id="marks"></div><span id="thumb"></span></div>
+      <input id="scrub" type="range" min="0" max="90" step=".01" value="0" aria-label="演示进度">
+    </div>
+    <label class="select speed"><select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1" selected>1.0×</option><option value="1.5">1.5×</option><option value="2">2.0×</option></select><i data-i="down"></i></label>
+  </div>
+</footer>
+<button id="restore" class="icon glass" hidden title="退出纯净画面  Esc" aria-label="退出纯净画面"><i data-i="restore"></i></button>
+
+<section id="analysis" class="ui" hidden aria-label="微震信号分析">
+  <div class="labTop">
+    <h2>事件复核</h2>
+    <label class="select"><select id="eventChoice" aria-label="分析事件"></select><i data-i="down"></i></label>
+    <span class="labContext" id="labContext"></span>
+    <button id="labReplay" class="ghost" hidden><i data-i="restart"></i>重新演示</button>
+    <button id="toCut" class="ghost"><i data-i="layers"></i>查看震源</button>
+    <button id="exitLab" class="icon" aria-label="关闭分析" title="关闭分析  Esc"><i data-i="close"></i></button>
+  </div>
+  <div class="labGrid">
+    <div class="plots">
+      <div class="plot waveform">
+        <div class="lineTitle">
+          <h3 id="waveTitle">三分量波形</h3>
+          <label class="select"><select id="labStation" aria-label="分析台站"></select><i data-i="down"></i></label>
+          <span id="sampling"></span>
+          <span class="fill"></span>
+          <div id="bands"><button data-filter="0" class="active">原始</button><button data-filter="1">80–800 Hz</button></div>
+        </div>
+        <div class="canvasWrap"><canvas id="wave" tabindex="0" aria-label="单击或拖动调整 P 波初至。焦点在图表上时，可用左右键逐采样点微调。"></canvas></div>
+        <div class="waveStats"><span><b class="pColor">P</b> 初至　<b class="sColor">S</b> 初至</span><span id="stats"></span><span id="pickHint">单击或拖动改拾 P 波 · ← → 微调</span>
+          <div class="finePick"><button id="earlier" aria-label="P 波提前一个采样点">−</button><button id="later" aria-label="P 波推迟一个采样点">+</button></div>
+        </div>
+      </div>
+      <div class="plot"><div class="lineTitle"><h3>幅度谱</h3><span>三分量合成 · mm/s</span></div><div class="canvasWrap"><canvas id="fft" aria-label="三分量合成单边幅度谱"></canvas></div></div>
+      <div class="plot"><div class="lineTitle"><h3>时频图</h3><span>短时傅里叶变换 · dB</span></div><div class="canvasWrap"><canvas id="spectrogram" aria-label="三分量时频图，相对峰值分贝"></canvas></div></div>
+    </div>
+    <aside class="review">
+      <div id="quality"></div>
+      <div class="tableWrap">
+        <table><thead><tr><th>参与</th><th>测点</th><th title="相对目录事件时刻">P 到时 / ms</th><th>信噪比 / dB</th><th>残差 / ms</th></tr></thead><tbody id="picks"></tbody></table>
+      </div>
+      <div id="reviewNote" role="status"></div>
+      <div class="actions"><button id="reset" class="ghost"><i data-i="restart"></i>还原自动拾取</button><button id="solve" class="primary"><i data-i="target"></i>重新定位</button></div>
+    </aside>
+  </div>
+</section>
+<div id="boot">
+  <img src="mark.svg" alt=""><h2>掘进巷道 · 微震监测</h2>
+  <div class="loadTrack"><div id="load"></div></div>
+  <span id="loading" role="status">正在载入仿真数据</span>
+  <button id="retry" class="ghost" hidden>重新加载</button>
+</div>
+<noscript>请启用 JavaScript 运行本地仿真。</noscript>
+<script type="module" src="./app.js"></script>
+</body>
+</html>
