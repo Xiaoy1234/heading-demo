@@ -4,7 +4,6 @@
 <meta name="robots" content="noindex, nofollow">
 <meta name="description" content="虚拟掘进巷道的三维漫游、三分量微震监测与震源复核。全部数据为仿真。">
 <link rel="preload" href="./preview/1.png" as="image">
-<style>#boot{isolation:isolate}#boot::before{position:absolute;content:"";inset:0;z-index:-1;background:linear-gradient(#04131de0,#01101ad6),url('./preview/1.png') center/cover}</style>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
@@ -39,7 +38,32 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
 }
 </script>
-</head>
+<style>#boot {
+  isolation:isolate; justify-content:space-between;
+  padding:clamp(22px,5.4vh,78px) clamp(18px,5.4vw,104px);
+  padding-bottom:max(6vh,20px,env(safe-area-inset-bottom)); align-items:stretch;
+  background:#09141c;
+}
+#boot::before {
+  content:""; position:absolute; inset:0; z-index:-1;
+  background:linear-gradient(180deg,#020d17ed 0%,#02101c36 18%,#0000 42%,#00101c12 58%,#020e19de 82%,#010b14 100%),
+  url('./preview/1.png') center/cover;
+}
+.bootBrand,.bootRow {display:flex; align-items:center; gap:13px}
+#boot .bootBrand img {width:clamp(31px,3vw,48px)}
+#boot .bootBrand h2 {font-size:clamp(18px,2vw,28px); font-weight:600; letter-spacing:.05em}
+#boot .bootBrand b {border:1px solid #75fbeb66; background:#0a393bb5; color:#81fff3; font-size:12px; padding:3px 7px; border-radius:4px; font-weight:500}
+#boot .bootRow {justify-content:space-between; color:#bad2dc; font-size:14px}
+#boot #loading {color:#e8faff; font-size:clamp(15px,1.25vw,20px); font-weight:500;letter-spacing:.05em}
+#boot .loadTrack {width:100%; position:relative; margin:18px 0 12px; background:#9cd6e333}
+#boot .loadTrack::after {content:"";position:absolute;inset:0; background:linear-gradient(90deg,transparent,#a4f9ff8f,transparent); animation:loadScan 2.3s linear infinite}
+@keyframes loadScan {from{transform:translateX(-100%)}to{transform:translateX(100%)}}
+#stillLink {color:#76f3e7;text-decoration:none; padding:8px 0 8px 10px}
+#stillLink:hover {text-decoration:underline}
+#retry {margin-top:8px}
+@media(max-width:670px){.bootCount{display:none}#boot .bootRow {font-size:12px;gap:3px}.bootBrand{gap:8px}#boot .bootBrand b{font-size:10px}}
+@media(prefers-reduced-motion:reduce){#boot .loadTrack::after{animation:none}}
+</style></head>
 <body>
 <canvas id="world" aria-label="掘进巷道三维场景，拖动转动视角，使用方向键移动"></canvas>
 <div id="shade" class="ui"></div>
@@ -150,11 +174,32 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   </div>
 </section>
 <div id="boot">
-  <img src="mark.svg" alt=""><h2>掘进巷道 · 微震监测</h2>
-  <div class="loadTrack"><div id="load"></div></div>
-  <span id="loading" role="status">正在载入仿真数据</span>
-  <button id="retry" class="ghost" hidden>重新加载</button>
+  <div class="bootBrand"><img src="mark.svg" alt=""><h2>掘进巷道 · 微震监测</h2><b>仿真演示</b></div>
+  <div class="bootFoot">
+    <div class="bootRow">
+      <span id="loading" role="status">正在载入仿真数据</span>
+      <span class="bootCount">12 台检波器　/　4 kHz　/　90 s</span>
+    </div>
+    <div class="loadTrack"><div id="load"></div></div>
+    <div class="bootRow">
+      <span id="bootHint">加载完成后自动进入三维场景</span>
+      <a id="stillLink" href="?still=1">切换静帧版　→</a>
+    </div>
+    <button id="retry" class="ghost" hidden>重新加载</button>
+  </div>
 </div>
+<script>
+{
+  const path = new URL(location.href)
+  if(path.searchParams.has('still')||!window.WebGL2RenderingContext) {
+    document.getElementById('bootHint').textContent='静帧预览 · 支持微震复核'
+    document.getElementById('stillLink').hidden=true
+  } else {
+    path.searchParams.set('still','1')
+    document.getElementById('stillLink').href=path.href
+  }
+}
+</script>
 <noscript>请启用 JavaScript 运行本地仿真。</noscript>
 <script type="module" src="./app.js"></script>
 </body>
