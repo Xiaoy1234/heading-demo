@@ -12,6 +12,33 @@
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./styles.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
+<!-- Keep all modules local. Discover the model at the same time as the UI. -->
+<link rel="modulepreload" href="./app.js">
+<link rel="modulepreload" href="./remote.js">
+<link rel="modulepreload" href="./icons.js">
+<link rel="modulepreload" href="./plots.js">
+<link rel="modulepreload" href="./review.js">
+<link rel="modulepreload" href="./audio.js">
+<link rel="modulepreload" href="./preview.js">
+<link rel="preload" as="fetch" crossorigin href="./data/config.json">
+<link rel="preload" as="fetch" crossorigin href="./data/events.json">
+<link rel="preload" as="fetch" crossorigin href="./data/telemetry.json">
+<script>
+if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('still')) {
+  function hint(url, kind) {
+    const link = document.createElement('link')
+    link.rel = kind ? 'preload' : 'modulepreload'
+    if(kind) link.as = kind
+    link.crossOrigin = 'anonymous'
+    link.href = './' + url
+    document.head.append(link)
+  }
+  for (const file of ['env/mine.glb','equip/modules.glb','equip/layout.json']) hint('assets/'+file,'fetch')
+  for (const name of ['world','section','vendor/three.module','vendor/meshopt_decoder',
+      'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js')
+  for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
+}
+</script>
 </head>
 <body>
 <canvas id="world" aria-label="掘进巷道三维场景，拖动转动视角，使用方向键移动"></canvas>
