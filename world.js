@@ -2,10 +2,10 @@ import {MeshoptDecoder} from './vendor/meshopt_decoder.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {mountLabels} from './probes.js';
-import {mix} from './audio.js';
-import {installShield} from './shield.js';
-import {makeSection} from './section.js';
+import {mountLabels} from './probes.js?v=99f22542a9';
+import {mix} from './audio.js?v=99f22542a9';
+import {installShield} from './shield.js?v=99f22542a9';
+import {makeSection} from './section.js?v=99f22542a9';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
 const route=[
@@ -309,7 +309,12 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
         else w('DZ',(s.separation||0).toFixed(2)+' mm');
       }
     }
-    camera.zoom=clamp(camera.aspect/.99,.62,1);camera.updateProjectionMatrix();
+    // Centre the tour in the clear space above the timeline. Keep the full
+    // drawing buffer so a clean view or a drag never needs a new frame target.
+    const wide=!q.clean&&document.body.classList.contains('wide');
+    if(wide)camera.setViewOffset(width,height,0,height*.046,width,height);
+    else if(camera.view?.enabled)camera.clearViewOffset();
+    camera.zoom=clamp(camera.aspect/.99,.62,1)*(wide?clamp(camera.aspect/1.64,.75,.945):1);camera.updateProjectionMatrix();
     camera.updateMatrixWorld();if(front)labels.hide();else labels.update(camera,q,width,height);mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
     renderer.render(scene,camera);
   }

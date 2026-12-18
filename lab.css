@@ -1,0 +1,312 @@
+/* Event inspection. Keep review controls in view while only the table scrolls. */
+#analysis {
+  --lab-bg:#07101e;
+  --lab-line:#23384e;
+  --lab-soft:#a4bbd2;
+  --lab-light:#4ae4cd;
+  --lab-radius:12px;
+  --gap:clamp(10px,1vw,22px);
+  --inset:clamp(12px,1.1vw,24px);
+  --caption:clamp(12px,.79vw,16px);
+  background:radial-gradient(80% 86% at 28% 8%,#102037,transparent),var(--lab-bg);
+  color:#edf5ff;
+  backdrop-filter:none;
+}
+#analysis .select select, #analysis .ghost {
+  background:#14283f;
+  border:1px solid #304a65;
+  border-radius:7px;
+  min-height:2.6em;
+}
+#analysis .select select:hover, #analysis .ghost:hover { border-color:#527994 }
+#analysis .primary { background:var(--lab-light);border-radius:7px }
+#analysis .primary:hover { background:#82f3dc }
+#analysis .labTop { gap:.9rem;white-space:nowrap }
+#analysis .labTop h2 { letter-spacing:.055em }
+#analysis .changeEvent { border:1px solid #2a425e;width:2.45rem;height:2.45rem;font-size:.9rem }
+#previousEvent { margin-right:-.52rem }
+#previousEvent svg { transform:rotate(180deg) }
+#nextEvent { margin-left:-.52rem }
+#analysis .labContext {
+  align-items:center;color:var(--lab-soft);gap:1em;
+  margin-left:.6em;font-size:var(--caption)
+}
+#analysis .labContext span+span { padding-left:1em;border-left:1px solid #324760 }
+#analysis .labContext b { padding-right:3px;font:500 1.1em var(--num) }
+#analysis .labPages { display:none }
+#analysis .plot, #analysis .review {
+  background:linear-gradient(125deg,#102135,#0b192c);
+  border-color:var(--lab-line);
+  border-radius:var(--lab-radius);
+  padding-inline:var(--inset);
+  box-shadow:0 6px 24px #02091333, inset 0 1px #ceeaff06;
+}
+#analysis .plot { min-width:0 }
+#analysis .lineTitle { gap:.9em }
+#analysis .lineTitle h3, #analysis #quality h3 { font-size:clamp(14px,1vw,20px) }
+#analysis .lineTitle h3 svg, #quality h3 svg { color:var(--lab-light);width:1.27em;height:1.27em }
+#analysis .lineTitle>span, #analysis .waveStats { color:var(--lab-soft);font-size:var(--caption) }
+#analysis .lineTitle>span:not(.fill) { white-space:nowrap }
+#analysis #bands { background:#071220;border:1px solid #263c53;border-radius:8px }
+#analysis #bands button { font-size:var(--caption);min-height:2.1em;border-radius:5px }
+#analysis #bands button.active { color:#68efdc;background:#164048 }
+#analysis #bands button:hover { color:#a2ffef }
+#analysis .canvasWrap { padding:0 }
+#analysis .waveform { padding-bottom:0 }
+#analysis .waveStats {
+  border-top:1px solid var(--lab-line);
+  gap:.65rem;
+  min-height:0;
+  height:100%;
+  letter-spacing:0;
+}
+#analysis .waveStats strong {
+  font:500 1.2em var(--num);
+  color:#f3f8ff;
+  margin:0 .08em 0 .24em;
+  line-height:1;
+}
+#analysis #arrivals,#analysis #stats { display:flex;gap:clamp(9px,1.4vw,34px);align-items:center }
+#arrivals b { font:500 1.1em var(--num) }
+#analysis .finePick { display:flex;align-items:center;gap:5px }
+#analysis .finePick>span { margin-right:4px }
+#analysis .finePick button {
+  font-size:1.35rem;
+  border-radius:7px;
+  color:#e5f1ff;
+  width:2.3rem;height:2.3rem;
+  background:#192f47;
+  border:1px solid #304b68;
+}
+#analysis .finePick button:hover { color:var(--lab-light);border-color:var(--lab-light) }
+#analysis canvas:focus-visible { outline-offset:0;border-radius:3px }
+#fft { cursor:crosshair }
+#fftCursor {
+  position:absolute;top:10px;bottom:25px;
+  pointer-events:none;border-left:1px dashed #d0f8ff99;
+}
+#fftCursor span {
+  position:absolute;top:0;left:4px;padding:.28em .64em;
+  color:#f1f8ff;background:#142d44;border-radius:4px;white-space:nowrap;
+  font:400 var(--caption) var(--num);
+}
+#fftCursor.flip span { left:auto;right:4px }
+#analysis .review {
+  gap:clamp(7px,1.05dvh,16px);
+  padding-block:clamp(11px,1.7dvh,24px);
+  min-width:0;
+}
+#quality .dataSplit { padding-bottom:.75rem;border-color:var(--lab-line) }
+#quality .grade, #fitGrade {
+  background:#114143;
+  color:#61f1cd;
+  font:500 .96em/1.6 var(--num);
+  border-radius:5px;
+  padding:0 .38em;
+}
+#quality .grade.warn,#fitGrade.warn { background:#433422 }
+#quality .fitUsage { display:inline-flex;align-items:center;gap:.5em;color:#c4d5e6;font-size:var(--caption) }
+.fitUsage::before {
+  content:'';width:1.15em;height:1.15em;border-radius:50%;
+  background:conic-gradient(var(--lab-light) var(--portion),#364962 var(--portion));
+  mask:radial-gradient(transparent 41%,black 47%);
+}
+#analysis #quality .coords { margin-block:.85em .54em }
+#analysis .coords>div { color:var(--lab-soft);font-size:var(--caption) }
+#analysis .coords b { font-size:1.58em;color:#f4f9ff;line-height:1.2 }
+#analysis .coords>div:last-child b { color:var(--lab-light) }
+#analysis .sigma { margin:0;color:var(--lab-soft);font-size:var(--caption);line-height:1.4 }
+#analysis .tableWrap { scrollbar-color:#39516a transparent;scrollbar-width:thin }
+#analysis table { border-collapse:separate;border-spacing:0;table-layout:fixed;font-size:clamp(13px,.89vw,18px) }
+#analysis th,#analysis td { padding-inline:.3em;border-color:#22354a;font-weight:400 }
+#analysis th:first-child,#analysis td:first-child { width:10% }
+#analysis th:nth-child(2) { width:17%;text-align:left }
+#analysis th:nth-child(3) { width:22% }
+#analysis th:nth-child(4) { width:22% }
+#analysis th:last-child,#analysis td:last-child { padding-right:.78em }
+#analysis th {
+  background:#192d44;
+  font-size:clamp(11px,.76vw,16px);color:#bcd1e6;
+}
+#analysis th:first-child { border-radius:6px 0 0 6px }
+#analysis th:last-child { border-radius:0 6px 6px 0 }
+#analysis th button { gap:.1em;min-height:100%;width:100%;justify-content:end }
+#analysis th:nth-child(2) button { justify-content:start }
+#analysis th svg { width:.92em;height:.92em;opacity:.55 }
+#analysis th[aria-sort=ascending] svg { transform:rotate(180deg) }
+#analysis th:not([aria-sort=none]) svg { opacity:1;color:var(--lab-light) }
+#analysis #picks tr:last-child td { border-bottom:0 }
+#analysis td label { display:flex;width:100%;height:100%;justify-content:center;align-items:center;cursor:pointer }
+#analysis td input { accent-color:var(--lab-light) }
+#analysis tbody tr:hover { background:#7099c414 }
+#analysis tbody tr.active td { color:#63efdc;background:#13545a66 }
+#analysis tbody tr.active td:first-child { box-shadow:inset 3px 0 var(--lab-light) }
+#analysis tbody tr.excluded td:not(.warn) { color:#93aac1 }
+#analysis td button { font:500 .96em var(--num);letter-spacing:.015em }
+#analysis .residual { display:flex;justify-content:flex-end;align-items:center;position:relative }
+#analysis .residual i {
+  position:absolute;
+  left:5%;width:38%;height:4px;
+  background:#25405a;border-radius:2px;
+}
+.residual i::before {
+  content:'';position:absolute;
+  left:calc(50% + var(--offset));width:var(--length);
+  border-radius:1px;
+  top:0;height:100%;
+  background:#78b7ff;
+}
+#analysis td.warn .residual i::before { background:var(--amber) }
+.residual i::after { content:'';position:absolute;top:-3px;left:50%;height:10px;width:1px;background:#70899f }
+#analysis #reviewNote {
+  display:flex;align-items:center;
+  font-size:var(--caption);
+  line-height:1.4;
+  color:var(--lab-soft);
+}
+#analysis .actions button { font-size:clamp(13px,.88vw,17px) }
+body.wide #analysis {
+  grid-template-rows:clamp(55px,7.8dvh,94px) minmax(0,1fr);
+  padding-bottom:min(var(--edge),2.3dvh);
+}
+body.wide .labGrid {
+  min-height:470px;
+  grid-template-columns:minmax(0,1fr) clamp(366px,33vw,770px);
+}
+body.wide .plots {
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  grid-template-rows:minmax(255px,1.52fr) minmax(153px,1fr)
+}
+body.wide #analysis .plot:not(.waveform) { grid-template-rows:clamp(38px,5.9dvh,70px) minmax(0,1fr);padding-bottom:.65rem }
+body.wide #analysis .waveform { grid-template-rows:clamp(50px,7dvh,80px) minmax(0,1fr) clamp(43px,6.5dvh,85px) }
+body.wide #analysis table { height:100% }
+body.wide #analysis th,body.wide #analysis td { height:1.9em }
+@media (min-width:1120px) {
+  body.wide #analysis .labContext { display:flex }
+}
+@media (max-width:1250px) {
+  #analysis .residual i { left:0;width:32% }
+  #analysis .waveStats { font-size:12px }
+  #analysis #arrivals,#analysis #stats { gap:.7em }
+  #analysis .finePick>span { display:none }
+}
+@media (max-width:1120px) {
+  #analysis .labContext,#analysis #pickHint { display:none }
+  body.wide #analysis #arrivals span:last-child { display:none }
+  body.wide #analysis .waveStats { font-size:11px }
+  body.wide #analysis .plot:not(.waveform) .lineTitle { justify-content:space-between;gap:4px }
+  body.wide #analysis .plot:not(.waveform) .lineTitle>span { font-size:11px }
+}
+@media (max-width:985px) {
+  body.wide #analysis .plot:not(.waveform) .lineTitle h3 svg { display:none }
+  body.wide #analysis .plot:not(.waveform) { padding-inline:8px }
+  body.wide #analysis .lineTitle h3 { font-size:13px }
+}
+@media (max-height:760px) {
+  body.wide #analysis .review { padding-block:10px;gap:6px }
+  body.wide #analysis #quality .dataSplit { padding-bottom:5px }
+  body.wide #analysis #quality .coords { margin-block:6px 4px }
+  body.wide #analysis #quality .coords b { font-size:1.42em }
+  body.wide #analysis #reviewNote { min-height:1.5em }
+}
+/* Handheld review keeps the waveform and station list individually reachable. */
+body.compact #analysis {
+  --lab-radius:11px;
+  --inset:clamp(9px,2.9vw,15px);
+  --caption:12px;
+  --gap:10px;
+  display:block;scroll-padding-top:103px;
+}
+.compact #analysis .labTop {
+  height:55px;
+  gap:7px;background:var(--lab-bg);
+}
+.compact #analysis .changeEvent,.compact #analysis .labContext,.compact #analysis #pickHint { display:none }
+.compact #analysis .labTop .ghost { font-size:13px;min-height:42px;padding:.5em .86em }
+.compact #analysis .labTop #eventChoice { font-size:14px;min-height:42px;min-width:132px;padding-left:10px }
+.compact #analysis #exitLab { margin-left:0;width:42px;height:42px }
+.compact #analysis #toCut { display:flex }
+.compact #analysis .labPages {
+  display:flex;gap:4px;background:var(--lab-bg);
+  position:sticky;top:55px;z-index:2;
+  padding-bottom:9px;
+}
+.compact #analysis .labPages button {
+  flex:1;
+  border-radius:8px;
+  background:#122338;
+  color:#bfcede;
+  min-height:44px;
+  font-size:14px;
+  border:1px solid #2a405a;
+}
+.compact #analysis .labPages button[aria-pressed=true] { color:#6dffec;background:#124241;border-color:#24766d }
+.compact #analysis:not(.reviewing) .review,.compact #analysis.reviewing .plots { display:none }
+.compact #analysis .plots { grid-template-rows:clamp(330px,43dvh,450px) 237px }
+.compact #analysis .plot:not(.waveform) { grid-template-rows:40px minmax(0,1fr) }
+.compact #analysis .waveform { grid-template-rows:59px minmax(0,1fr) 69px }
+.compact #analysis .lineTitle { gap:7px }
+.compact #analysis #bands { padding:1px }
+.compact #analysis #bands button { min-height:39px }
+.compact #analysis #labStation { font-size:14px;min-height:41px }
+.compact #analysis #wave { touch-action:pan-y }
+.compact #analysis .waveStats {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  grid-template-rows:auto auto;
+  align-content:center;
+  row-gap:6px;
+  column-gap:5px;
+}
+.compact #analysis .waveStats #stats, .compact #analysis .waveStats #arrivals { grid-column:1;white-space:nowrap }
+.compact #analysis .waveStats .finePick { grid-column:2;grid-row:1/3 }
+.compact #analysis .waveStats .finePick button { width:44px;height:44px;font-size:19px }
+.compact #analysis .tableWrap { flex:none;max-height:none;overflow:visible }
+.compact #analysis .review { gap:10px;overflow:visible }
+.compact #analysis .review td,.compact #analysis .review th { height:44px }
+.compact #analysis #picks input { width:18px;height:18px }
+.compact #analysis .actions button { min-height:44px }
+.compact #analysis .review th { top:108px }
+@media (min-height:630px) {
+  .compact #analysis.reviewing .labGrid { height:calc(100% - 108px) }
+  .compact #analysis .review { flex:1;gap:8px }
+  .compact #analysis .review .tableWrap { overflow:auto;flex:1 }
+  .compact #analysis .review th { top:0 }
+}
+@media (max-width:699px) {
+  .compact #analysis .plots { grid-template-rows:clamp(330px,43dvh,420px) 220px 220px }
+  .compact #analysis .lineTitle h3 { font-size:13px }
+  .compact #analysis #waveTitle svg,.compact #analysis #sampling { display:none }
+  .compact #analysis .labTop h2 { display:none }
+  .compact #analysis .labTop #labReplay:not([hidden])+#toCut { display:none }
+  .compact #analysis .plot:not(.waveform) .lineTitle { justify-content:space-between }
+  .compact #analysis .lineTitle .select svg { display:block;right:5px }
+  .compact #analysis #labStation { padding-inline:7px 18px;min-width:74px }
+  .compact #analysis #bands button { padding-inline:6px }
+  .compact #analysis .waveStats strong { font-size:1.08em }
+  .compact #analysis .residual i { display:none }
+  .compact #analysis .review th:nth-child(2) { width:16% }
+  .compact #analysis .review th:nth-child(3) { width:25% }
+  .compact #analysis .review th:nth-child(4) { width:25% }
+  .compact #analysis th,.compact #analysis td { padding-inline:1px }
+  .compact #analysis .sigma { font-size:11px }
+}
+@media (max-width:389px) {
+  .compact #analysis #arrivals span:last-child { display:none }
+  .compact #analysis .lineTitle { gap:4px }
+  .compact #analysis .waveStats { font-size:11px }
+}
+@media (max-width:359px) {
+  .compact #analysis #waveTitle { display:none }
+  .compact #analysis .review th { font-size:10px }
+  .compact #analysis .coords b { font-size:1.35em }
+  .compact #analysis #bands button { padding-inline:9px }
+}
+@media (max-height:530px) {
+  .compact #analysis .labPages { position:static }
+  .compact #analysis .plots { grid-template-rows:295px 204px }
+  .compact #analysis .review th { top:55px }
+}
+@media (max-height:530px) and (max-width:699px) {
+  .compact #analysis .plots { grid-template-columns:1fr;grid-template-rows:295px 200px 200px }
+}

@@ -3,7 +3,7 @@ export async function createWorld(options) {
   const {canvas,onStation,onProgress}=options;
   try {
     if(!window.WebGL2RenderingContext || new URLSearchParams(location.search).has('still')) throw Error('WebGL2 unavailable');
-    const world=await import('./world.js');
+    const world=await import('./world.js?v=99f22542a9');
     return await world.createWorld(options);
   } catch(e) {
     console.warn('三维场景不可用，启用 Cycles 静帧预览',e.message);

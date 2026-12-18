@@ -116,7 +116,7 @@ export function wave(el,d,t,pick,cursor=null){
   const [lo,hi]=limits(d,t)
   const x=tm=>l+(tm-d.start)*d.fs/d.x.length*iw
   const p=peak(d,0,d.x.length)
-  grid(b,5,hi,lo)
+  grid(b,a.w<309?4:5,hi,lo)
   for(let j=0;j<3;j++){
     const y=top+ih*(j+.5)/3
     stroke(c,l,y,l+iw,y)

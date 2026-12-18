@@ -1,0 +1,340 @@
+/* The small-screen player reserves the centre for the interactive viewport.
+   Keep this query in step with compact in app.js, including rotated tablets. */
+@media (max-width:900px), (max-height:530px), (max-width:1080px) and (pointer:coarse), (orientation:portrait) and (max-width:1200px) {
+  :root {
+    --edge:10px;
+    --hit:44px;
+    --bar:calc(56px + env(safe-area-inset-top,0px));
+    --foot:82px;
+    --bottom:max(var(--edge),env(safe-area-inset-bottom));
+    --mobile-bg:rgba(9,21,37,.96);
+    --mobile-rim:rgba(163,194,227,.19);
+    --mobile-sub:#acc1d6;
+    --mobile-surface:#14283e;
+    --mobile-shadow:0 7px 26px #030c1a42,inset 0 1px #ffffff05;
+  }
+  header,main,footer,#restore,.probes {
+    --panel:var(--mobile-bg);
+    --line:var(--mobile-rim);
+    --muted:var(--mobile-sub);
+    -webkit-tap-highlight-color:transparent;
+  }
+  header {
+    padding-top:env(safe-area-inset-top,0px);
+    background:linear-gradient(112deg,#10243a,#091525 62%);
+    border-color:var(--line);
+    box-shadow:0 4px 22px #0002;
+  }
+  header .brand { gap:8px }
+  header .brand img { height:27px }
+  header .brand h1 { font-size:16px; letter-spacing:.03em; font-weight:650; line-height:1.3 }
+  header .badge {
+    color:var(--accent); font-size:11px; padding:2px 6px; letter-spacing:.03em;
+    background:#4ae4cd11; border-color:#4ae4cd35; border-radius:6px;
+  }
+  header .status .icon { height:44px; width:42px; color:#d0e2f2 }
+  header .status .active { color:var(--accent) }
+  header .status .ico { width:19px; height:19px }
+  header nav { align-items:stretch; height:44px; gap:4px }
+  header nav button {
+    color:var(--muted); gap:6px; padding:0 11px; font-weight:500;
+    font-size:14px; letter-spacing:.025em; border-radius:10px;
+  }
+  header nav button svg { display:inline-block; width:17px; height:17px }
+  header nav button.active {
+    color:var(--accent); background:linear-gradient(110deg,#37dbc820,#4be2d417);
+    box-shadow:inset 0 0 0 1px #58ffeb29;
+  }
+  header nav button.active:after { display:none }
+  body:not(.clean) #shade {
+    background:linear-gradient(180deg,#0711228c,transparent 26%,transparent 64%,#030b16d9 92%);
+  }
+  main .glass,#restore,footer.glass {
+    box-shadow:var(--mobile-shadow);
+    background-color:var(--panel);
+    border:1px solid var(--line);
+    border-radius:14px;
+  }
+  main .loc,#unfold,#waveLegend {
+    height:42px; gap:7px; padding-inline:12px; border:1px solid var(--line);
+    border-radius:12px; font-size:12px; letter-spacing:.01em; white-space:nowrap;
+    background:rgba(9,21,37,.86); box-shadow:0 2px 12px #020d1a24;
+  }
+  main .loc .divider { margin-inline:1px; background:#92a8bd70 }
+  main .loc b { letter-spacing:.02em; font-size:14px }
+  #motion { color:#d3e1ed }
+  #panelChip { font-size:13px; font-weight:500 }
+  #unfold { min-width:96px; height:44px; border-color:#74eed650 }
+  #unfold .ico { height:18px; width:18px; color:var(--accent) }
+  .shieldFocus #unfold { border-color:#f6b45575 }
+  .shieldFocus #unfold .ico { color:var(--amber) }
+  #alert { padding:9px 13px; font-size:13px; background:#1f2232ef; border-color:#ffc27580 }
+  #notice { white-space:normal; text-align:center }
+  .probes .probe span { padding:7px 10px; border-radius:8px; background:#08182bed }
+  .probe b { font-size:13px }
+  .probe small { font-size:12px }
+  #compactTools {
+    background:var(--mobile-bg); padding:3px; border-radius:14px; gap:2px;
+    width:min(100%,500px); align-items:center;
+  }
+  #compactTools button {
+    font-size:14px; font-weight:500; gap:6px; padding:0 6px;
+    flex:1; min-width:0; border-radius:10px; color:#e3edf7;
+  }
+  #compactTools button+button,#compactTools #openDevices { border:0 }
+  #compactTools #openShield { color:#ffd292; flex:1.18; background:#f0b04c15 }
+  #compactTools #openEvents { flex:1.15 }
+  #compactTools .ico,#compactTools .rotor { width:18px; height:18px }
+  #compactCount { font-size:14px; font-weight:500 }
+  #compactTools button.active,#openTools[aria-expanded=true] {
+    color:var(--accent); background:#45e7d51e; box-shadow:inset 0 0 0 1px #57eade33;
+  }
+  #compactTools [data-shield-view].active {
+    color:#ffd59d; background:#ffd0841d; box-shadow:inset 0 0 0 1px #ffd08442;
+  }
+  #compactTools [data-shield-exit] { color:#d2deee }
+  body.toolsOpen #rail {
+    padding:6px; gap:3px; bottom:60px; background:var(--panel); width:min(100%,390px);
+  }
+  body.toolsOpen #rail .icon { flex:1; width:auto; min-width:0; height:58px; gap:5px }
+  body.toolsOpen #rail .icon:before { font-size:12px }
+  body.toolsOpen #rail .icon .ico { width:19px; height:19px }
+  #restore { height:46px; width:46px }
+  /* A single active sheet keeps device and event lists out of the scene. */
+  #drawer,#panel.show,.shieldFocus #panel.show {
+    background:linear-gradient(145deg,#12273b,#091525 60%);
+    padding:0 16px; border-radius:18px; box-shadow:0 12px 50px #02071288;
+    bottom:calc(0px - var(--foot) - var(--edge)); max-height:min(68dvh,586px);
+  }
+  .panelTitle { min-height:53px }
+  .panelTitle .mini { width:44px; height:44px; margin-right:-9px }
+  .panelTitle .mini svg { width:20px; height:20px }
+  .panelTitle h2 { font-size:16px }
+  .panelTitle h2:before { height:15px; width:3px }
+  .drawerBody h3 { color:#90abc6; font-size:13px; margin:10px 0 4px }
+  .drawerBody p { font-size:14px }
+  .evRow,.deviceRow { font-size:14px; border-radius:0; border-bottom:1px solid #94aeca1a; gap:12px }
+  .evRow .grade { min-width:29px; border-radius:7px; background:#50e0cf1a }
+  .evRow b,.deviceRow b { font-size:15px; color:var(--fg) }
+  .deviceRow b:first-child { min-width:60px }
+  .evRow.active,.deviceRow.active { background:#4ae4cd0f }
+  .hardware { font-size:13px; row-gap:12px; padding:12px 0 }
+  .hardware b { margin-top:3px; font-size:17px }
+  .meter>span { font-size:14px }
+  .meter b { font-size:17px }
+  .meter small { min-width:42px; font-size:12px }
+  .dataSplit { font-size:14px; min-height:42px }
+  .arrayCell { height:42px; font-size:15px; border-radius:8px }
+  #shieldEntry { border-radius:10px; min-height:46px; padding-inline:12px; font-size:14px }
+  .rigViews { gap:6px }
+  .rigViews button { min-height:44px; border-radius:9px; font-size:14px }
+  .shieldIdentity { font-size:14px; margin:12px 0 }
+  .shieldMeters .meter b { text-align:left; font-size:17px }
+  .shieldMeters .meter small { font-size:12px }
+  .shieldMeters .detailButtons { width:100% }
+  .detailButtons button { border-radius:9px; min-height:44px }
+  #deviceState { color:var(--accent) }
+  /* The timeline stays live with the waveform folded. Expanding the scope
+     reveals channel selection and phase jumps without adding another route. */
+  footer.glass {
+    --deck:80px;
+    inset:auto var(--side) var(--bottom);
+    grid-template-rows:1fr; padding:0 13px;
+    background:linear-gradient(115deg,#11243afc,#091525fb 72%)!important;
+  }
+  footer .scope,footer #phases { display:none }
+  body.scopeOpen { --foot:222px }
+  body.scopeOpen footer { --deck:118px; grid-template-rows:minmax(0,1fr) var(--deck) }
+  body.scopeOpen .scope {
+    display:grid; grid-template-columns:102px minmax(0,1fr);
+    gap:11px; padding:11px 0; align-items:center;
+  }
+  footer .channel { padding:0 8px 0 0; display:flex; gap:8px }
+  footer .channel h2 { font-size:13px; letter-spacing:.01em }
+  footer .channel h2 svg,footer #fs { display:none }
+  footer .select select {
+    border-radius:9px; background:var(--mobile-surface); min-height:42px;
+    font-size:14px; padding:0 23px 0 10px; color:var(--fg);
+  }
+  footer #station { width:86px }
+  footer .select>svg { display:block; right:7px }
+  footer .transport {
+    display:grid; grid-template-columns:44px 1fr auto auto;
+    grid-template-rows:minmax(0,1fr) 44px; column-gap:9px; row-gap:0;
+    padding-bottom:8px; align-items:center;
+  }
+  footer #play { width:44px; height:44px; background:var(--accent); color:#071c27 }
+  footer #play svg { width:18px; height:18px }
+  footer #restart { display:none }
+  footer .clock {
+    display:flex; align-items:baseline; gap:5px; position:static; padding:0; min-width:0;
+    font:400 13px var(--num); color:#9db5cc;
+  }
+  footer .clock span { display:inline }
+  footer .clock strong { font:500 16px var(--num); color:#f0f8ff }
+  footer .select #speed { font-size:14px; width:68px; padding-inline:11px 20px; text-align:left }
+  #toggleScope {
+    display:flex; gap:6px; padding:0 11px; border:1px solid var(--line); font-size:14px;
+    color:#e4eff8; height:42px; border-radius:9px; background:var(--mobile-surface);
+  }
+  #toggleScope svg { width:18px; color:var(--accent) }
+  #toggleScope[aria-expanded=true] { color:var(--accent); background:#4ae4cd18; border-color:#4ae4cd64 }
+  footer .timeline {
+    grid-column:1/-1; grid-row:1; display:block; height:100%; margin-inline:6px;
+    min-width:0;
+  }
+  #bar { height:4px; bottom:11px; background:#425c78 }
+  #scrub { bottom:0; height:28px; touch-action:none }
+  #thumb { width:13px; height:13px; background:var(--accent); box-shadow:0 0 0 4px #42d6c527 }
+  #marks i { width:2px; height:8px; background:#ffba71 }
+  body.scopeOpen #phases { display:flex; gap:3px; justify-content:space-between }
+  body.scopeOpen #phases button {
+    flex:1; font-size:13px; min-height:38px; justify-content:center;
+    overflow:visible; letter-spacing:0; line-height:1.3; color:var(--muted);
+  }
+  body.scopeOpen #phases button:before { display:none }
+  body.scopeOpen #phases button.active { color:var(--accent) }
+  @media (min-width:700px) {
+    header #stationCount,header #online,header .status .divider { display:none }
+    header .brand .badge { display:inline }
+    footer.glass { --deck:60px }
+    .scopeOpen footer.glass { --deck:84px }
+    :root { --foot:62px }
+    body.scopeOpen { --foot:196px }
+    footer .transport {
+      display:flex; gap:10px; padding:0;
+    }
+    footer .timeline { height:44px; margin-inline:8px }
+    body.scopeOpen .timeline { height:78px }
+    footer .clock { flex:none }
+    footer #restart { display:flex; width:36px; height:44px }
+    #bar { bottom:20px }
+    #scrub { height:42px; bottom:0 }
+    body.scopeOpen #phases button { font-size:13px; min-height:36px }
+  }
+  @media (min-width:531px) and (max-width:800px) {
+    header .brand .badge { display:none }
+    header .brand h1 { display:block }
+    header nav button { padding-inline:7px; font-size:13px }
+  }
+  @media (max-width:640px) and (min-height:531px) {
+    :root { --bar:calc(100px + env(safe-area-inset-top,0px)) }
+    header {
+      display:grid; grid-template-columns:1fr auto; grid-template-rows:48px 44px;
+      padding-bottom:7px;
+    }
+    header .brand h1 { display:block }
+    header .brand .badge { display:inline }
+    header nav { grid-row:2; grid-column:1/-1; height:44px }
+    header nav button { padding-inline:4px; flex:1 }
+  }
+  @media (max-width:440px) {
+    body.scopeOpen #phases button { font-size:0 }
+    body.scopeOpen #phases button:after { content:attr(data-short); font-size:13px }
+    #compactTools button { font-size:13px; gap:5px; padding-inline:3px }
+  }
+  @media (max-width:374px) {
+    :root { --edge:8px }
+    header .brand { gap:6px }
+    header .brand h1 { font-size:14px }
+    header .brand .badge { font-size:10px }
+    header nav button { font-size:13px; gap:4px }
+    header .brand img { height:23px }
+    header .status .icon { width:40px }
+    main .loc,#unfold,#waveLegend { font-size:11px; gap:4px; padding-inline:8px }
+    #unfold { min-width:0 }
+    #panelChip { font-size:12px }
+    #compactTools .ico,#compactTools .rotor { height:16px; width:16px }
+    #compactTools #openShield .rotor,#compactTools #openEvents svg { display:inline-block }
+    #compactTools button { gap:4px }
+    body.toolsOpen #rail .icon:before { font-size:11px }
+    footer.glass { padding-inline:10px }
+    footer .transport { column-gap:7px }
+    footer .clock { gap:3px; font-size:12px }
+    footer .clock strong { font-size:14px }
+    footer .select #speed { width:58px; padding-inline:7px 16px; font-size:13px }
+    #toggleScope { gap:4px; padding-inline:8px; font-size:13px }
+  }
+  @media (max-width:344px) {
+    header .brand .badge { padding-inline:4px }
+    .shieldFocus #unfold .ico { display:none }
+    footer .clock span { display:none }
+    #compactTools .ico,#compactTools .rotor { width:15px; height:15px }
+    main .loc .ico { display:none }
+    #waveLegend { padding-inline:4px }
+  }
+  @media (max-height:530px) {
+    :root {
+      --bar:calc(46px + env(safe-area-inset-top,0px));
+      --foot:54px; --edge:6px;
+    }
+    header .brand h1 { display:none }
+    header .brand img { height:25px }
+    header .badge { display:inline }
+    header nav { height:40px }
+    header nav button { font-size:13px }
+    main .loc { display:none }
+    #waveLegend { display:flex; height:32px; padding-inline:9px; font-size:11px }
+    #unfold { height:40px }
+    #compactTools,body.shieldFocus #compactTools {
+      padding:3px; width:60px; max-height:100%; align-items:stretch; overflow:auto;
+    }
+    body.shieldFocus #compactTools { width:87px }
+    #compactTools button,#compactTools #openShield,#compactTools #openEvents {
+      flex:0 0 auto; padding:3px 0; font-size:11px; gap:3px; min-height:44px;
+    }
+    #compactTools [data-shield-view],#compactTools [data-shield-exit] { font-size:13px }
+    body.toolsOpen #rail { width:auto; left:65px; bottom:auto }
+    body.toolsOpen #rail .icon { width:56px }
+    #drawer,#panel.show,.shieldFocus #panel.show {
+      top:0; bottom:auto; width:min(340px,52vw); max-height:100%; border-radius:14px;
+    }
+    #drawer .panelTitle,#panel .panelTitle { min-height:44px }
+    #alert { top:0; font-size:12px }
+    footer.glass { padding-inline:8px; --deck:52px }
+    body.scopeOpen { --foot:186px }
+    body.scopeOpen footer.glass { --deck:78px }
+    footer .transport { display:flex; padding:0; gap:8px }
+    footer .clock { flex:none; font-size:12px }
+    footer .clock strong { font-size:14px }
+    footer .timeline { margin-inline:5px; height:44px }
+    body.scopeOpen .timeline { height:76px }
+    #bar { bottom:20px }
+    #scrub { height:42px }
+    body.scopeOpen #phases button { font-size:12px; min-height:35px }
+    #toggleScope { padding-inline:8px; font-size:13px }
+  }
+  @media (min-width:700px) and (max-width:825px), (max-height:530px) and (max-width:825px) {
+    footer .clock span { display:none }
+  }
+  @media (max-height:530px) and (max-width:760px) {
+    header .brand .badge,footer #restart { display:none }
+    body.scopeOpen #phases button { font-size:0 }
+    body.scopeOpen #phases button:after { content:attr(data-short); font-size:12px }
+  }
+  /* Short landscape phones need a horizontal toolbar when a chart is open. */
+  @media (max-height:465px) {
+    body.scopeOpen { --foot:162px }
+    body.scopeOpen .scope { padding-block:5px }
+    body.scopeOpen #compactTools {
+      flex-direction:row; width:222px; gap:2px; max-height:none;
+    }
+    body.scopeOpen #compactTools button,body.scopeOpen #compactTools #openShield,
+    body.scopeOpen #compactTools #openEvents { flex:1; min-height:42px }
+    body.scopeOpen #waveLegend,body.scopeOpen #alert {
+      left:0; top:54px; bottom:auto; transform:none; font-size:11px;
+    }
+    body.scopeOpen.toolsOpen #rail { left:0; width:min(100%,330px) }
+  }
+  @media (max-height:530px) and (max-width:500px) {
+    header nav button { font-size:12px; padding-inline:6px }
+    header nav button svg,footer .clock,#toggleScope svg { display:none }
+    footer .transport { gap:4px }
+    body.scopeOpen #phases { left:-42px; right:-12px; gap:0 }
+    body.toolsOpen #rail .icon { width:40px }
+    body.toolsOpen #rail .icon:before { font-size:10px }
+    #waveLegend { left:65px; transform:none }
+    body.scopeOpen #compactTools { width:58% }
+    body.scopeOpen #compactTools [data-shield-view],body.scopeOpen #compactTools [data-shield-exit] { font-size:11px }
+  }
+}

@@ -1,7 +1,9 @@
-import {addShield,sampleShield} from './shield-rig.js'
-import {icon,setupIcons} from './icons.js'
-import {fmt,stream,spark,empty} from './plots.js'
-import {createReview} from './review.js'
+import {initConsole} from './console.js?v=99f22542a9'
+import {drawFrequency} from './frequency.js?v=99f22542a9'
+import {addShield,sampleShield} from './shield-rig.js?v=99f22542a9'
+import {icon,setupIcons} from './icons.js?v=99f22542a9'
+import {fmt,stream,spark,empty} from './plots.js?v=99f22542a9'
+import {createReview} from './review.js?v=99f22542a9'
 
 const $=id=>document.getElementById(id)
 const all=selector=>document.querySelectorAll(selector)
@@ -14,10 +16,18 @@ let phases
 const url=new URLSearchParams(location.search)
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const compact=matchMedia('(max-width: 900px), (max-height: 530px), (max-width:1080px) and (pointer:coarse), (orientation:portrait) and (max-width:1200px)')
+function updateLayout(){
+  const dial=document.querySelector('#operations button[data-device="TBM-01"]')
+  if(dial)dial.id=compact.matches?'dialLink':'shieldEntry'
+  document.body.classList.toggle('wide',!compact.matches)
+  document.body.classList.toggle('compact',compact.matches)
+}
+updateLayout()
+let desk
 const state={
   time:0,playing:!reduce&&url.get('pause')!=='1',speed:1,
   tour:!reduce, cutaway:false, headlamp:true, selected:null,
-  mode:'tour', clean:false, guided:!reduce, sound:false, drawer:'',
+  mode:'tour', labels:true, clean:false, guided:!reduce, sound:false, drawer:'',
   station:'MS-07',event:null,sample:null, eventLock:false, shieldView:'face',
 }
 const shieldID='TBM-01'
@@ -40,7 +50,7 @@ const chartSpan=1
 setupIcons()
 $('retry').onclick=()=>location.reload()
 
-import {api} from './remote.js'
+import {api} from './remote.js?v=99f22542a9'
 function notice(message){
   clearTimeout(noticeTimer)
   $('notice').textContent=message; $('notice').hidden=false
@@ -112,6 +122,12 @@ function stationChange(id){
 }
 function showPanel(show){
   if(show&&compact.matches)closeDrawer()
+  if(show&&document.body.classList.contains('spacious')){
+    document.body.classList.remove('spacious')
+    pressed($('spaceMode'),false)
+    $('spaceMode').title='收起两侧面板'
+    $('spaceMode').setAttribute('aria-label',$('spaceMode').title)
+  }
   $('panel').classList.toggle('show',show)
   $('panel').hidden=!show; $('unfold').hidden=show
   $('unfold').classList.toggle('mobile',!show)
@@ -159,7 +175,7 @@ function choose(id,view='analysis'){
 function focus(id){
   state.guided=false;state.tour=false
   if(state.cutaway)mode('tour')
-  state.selected=id
+  state.selected=id; step=-1
   if(id===shieldID)state.shieldView='face'
   if(id.startsWith('MS-'))stationChange(id)
   world.focus(id)
@@ -227,7 +243,7 @@ function toggleDrawer(kind){
   state.drawer=kind
   if(kind==='help'){
     title='操作指南'
-    const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','轻触进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
+    const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','展开波形后点选进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
     <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
     <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
@@ -248,7 +264,8 @@ function reading(k){
   return `<${tag} class="meter" ${id?`data-device="${id}"`:''}><span>${label}</span><canvas data-series="${k}" aria-hidden="true"></canvas><b data-value="${k}"></b><small>${unit}</small></${tag}>`
 }
 function panelContent(title,html){
-  $('panelTitle').textContent=title
+  if(title==='台阵监测'&&!compact.matches)$('panelTitle').innerHTML=icon('array')+title
+  else $('panelTitle').textContent=title
   $('panelBody').innerHTML=html
 }
 const diagnostics=[
@@ -295,6 +312,9 @@ function shieldPanel(){
 }
 function buildPanel(){
   const id=state.selected
+  const overviewMode=!id&&!state.cutaway
+  $('panel').classList.toggle('overview',overviewMode)
+  $('panelTitle').classList.toggle('network',overviewMode)
   if(state.cutaway){
     const e=state.event
     if(!e)return
@@ -330,10 +350,10 @@ function buildPanel(){
     $('returnView').onclick=stopFocus
   } else {
     panelContent('台阵监测',`
-      <button id="shieldEntry" data-device="TBM-01" title="查看盾构机工况及刀盘正面">
+      ${compact.matches?`<button id="shieldEntry" data-device="TBM-01" title="查看盾构机工况及刀盘正面">
         <span class="rotor"></span><strong>盾构机</strong>
         <b data-value="rpm"></b><small>r/min</small>${icon('next')}
-      </button>
+      </button>`:''}
       <div class="arraySummary">
         <span>检波器在线<b id="msCount"></b></span>
         <span>采集分站在线<b id="acCount"></b></span>
@@ -345,7 +365,7 @@ function buildPanel(){
         <span>${icon('signal')}<b id="receiverName"></b>${icon('next')}</span>
         <span id="receiverNoise"></span>
       </button>
-      ${overview.map(reading).join('')}`)
+      ${compact.matches?overview.map(reading).join(''):''}`)
   }
   step=-1
 }
@@ -370,6 +390,7 @@ function updateArray(sample){
   $('receiverNoise').classList.toggle('warn',!record.online)
 }
 function telemetry(frame,sample){
+  desk.sync(state)
   const n=config.stations.length
   $('stationCount').innerHTML=`台站在线　<b>${n-sample.offline.length}</b> / ${n}`
   $('online').classList.toggle('off',!!sample.offline.length)
@@ -394,12 +415,28 @@ function telemetry(frame,sample){
   })
   all('[data-series]').forEach(el=>{
     const k=el.dataset.series
+    if(!el.clientWidth)return
     const data=samples.slice(Math.max(0,frame-99),frame+1).map(s=>s[k])
-    spark(el,data,el.closest('.shieldMeters')?'#e9b667':'#6faee8')
+    spark(el,data,el.dataset.ink||(el.closest('.shieldMeters')?'#e9b667':'#6faee8'))
   })
 }
 
 function setupUI(){
+  desk=initConsole({overview,reading,events,clock,openLog:()=>toggleDrawer('events'),onStation:id=>{
+    stationChange(id);state.guided=false
+  }})
+  $('callouts').onclick=()=>{
+    state.labels=!state.labels
+    pressed($('callouts'),state.labels)
+  }
+  $('spaceMode').onclick=()=>{
+    const on=document.body.classList.toggle('spacious')
+    $('spaceMode').title=on?'展开两侧面板':'收起两侧面板'
+    $('spaceMode').setAttribute('aria-label',$('spaceMode').title)
+    pressed($('spaceMode'),on)
+    showPanel(!on)
+    step=-1
+  }
   for(const [id,caption] of Object.entries({home:'起点',lamp:'头灯',help:'帮助',clean:'纯净'}))$(id).dataset.caption=caption
   const options=config.stations.map(s=>`<option>${s.id}</option>`).join('')
   $('labStation').innerHTML=$('station').innerHTML=options
@@ -462,6 +499,13 @@ function setupUI(){
   if(!document.fullscreenEnabled)$('fullscreen').hidden=true
   $('rail').addEventListener('click',()=>toolTray(false))
   compact.addEventListener('change',()=>{
+    updateLayout()
+    document.body.classList.remove('spacious','scopeOpen')
+    pressed($('spaceMode'),false)
+    $('spaceMode').title='收起两侧面板'
+    $('spaceMode').setAttribute('aria-label',$('spaceMode').title)
+    $('toggleScope').setAttribute('aria-expanded','false')
+    $('toggleScope').setAttribute('aria-label','展开波形')
     closeDrawer()
     showPanel(!compact.matches)
   })
@@ -517,11 +561,17 @@ function setupUI(){
 }
 
 function drawStream(){
+  if(compact.matches&&!document.body.classList.contains('scopeOpen'))return
   const id=state.station, end=state.time
+  const spectrum=record=>{
+    if(!compact.matches)drawFrequency($('miniFFT'),$('freqReadout'),record,end)
+  }
   if(currentSample().offline.includes(id)){
+    spectrum(null)
     empty($('stream'),id+' 已离线　·　无采样数据');return
   }
   const d=streamRecord, valid=d?.id===id&&d.start<=Math.max(0,end-chartSpan)&&d.end>=end
+  spectrum(valid?d:null)
   if(valid)stream($('stream'),d,end,chartSpan)
   else empty($('stream'),'正在读取波形…')
   if(!valid||d.end<Math.min(config.duration,end+.6)){
@@ -601,7 +651,7 @@ function worldState(dt){
 
 async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
-    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js'),import('./audio.js')
+    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=99f22542a9'),import('./audio.js?v=99f22542a9')
   ])
   config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
   phases=config.timeline.map(({t,state})=>[t,state])
@@ -614,7 +664,7 @@ async function bootstrap(){
   review=createReview({api,events,config,choose,stationChange,clock,save(e){
     events[events.findIndex(x=>x.id===e.id)]=e
     if(state.event?.id===e.id)state.event=e
-    shownCount=-1
+    shownCount=-1;desk.refresh()
   }})
   $('loading').textContent='正在载入隧道与监测设备'
   $('load').style.width='16%'

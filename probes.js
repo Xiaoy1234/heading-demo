@@ -21,12 +21,13 @@ export function mountLabels(targets,onSelect){
   }
   let timestamp=-1
   function update(camera,q,width,height){
-    if(q.clean||q.selected||q.cutaway){layer.hidden=true;return}
+    if(!q.labels||q.clean||q.selected||q.cutaway){layer.hidden=true;return}
     const now=performance.now()
     if(!layer.hidden&&now-timestamp<14)return
     timestamp=now;layer.hidden=false
     const viewport=canvas.getBoundingClientRect()
-    const slim=width<=900||height<530, limit=slim?1:3
+    const slim=document.body.classList.contains("compact"), limit=slim?1:3
+    const left=document.getElementById('operations')?.getBoundingClientRect().right||0
     const right=document.querySelector('#panel:not([hidden])')?.getBoundingClientRect().left||width
     const visible=[]
     for(const item of list){
@@ -36,9 +37,9 @@ export function mountLabels(targets,onSelect){
       point.copy(anchor).project(camera)
       if(point.z<=0||point.z>1)continue
       const x=viewport.left+(point.x+1)*viewport.width*.5, y=viewport.top+(1-point.y)*viewport.height*.5
-      if(x<(slim?18:87)||x>right-20||y<Math.min(133,height*.23)||y>viewport.top+height*(slim?.82:.76))continue
+      if(x<(slim?18:left+14)||x>right-20||y<Math.min(133,height*.23)||y>viewport.top+height*(slim?.82:.76))continue
       const dir=(x<width*.47||x<175||y<viewport.top+height*.3)&&x+161<right?1:-1
-      if((dir<0&&x<160)||(dir>0&&x+153>right))continue
+      if((dir<0&&x-left<160)||(dir>0&&x+153>right))continue
       const down=y<(slim?224:157)
       if(down&&y+75>=viewport.top+height*.78)continue
       if(slim&&y<182)continue
@@ -47,10 +48,10 @@ export function mountLabels(targets,onSelect){
       visible.push(item)
     }
     const used=[]
-    visible.sort((a,b)=>a.distance-b.distance)
+    visible.sort((a,b)=>Number(b.id===q.station)-Number(a.id===q.station)||a.distance-b.distance)
     for(const item of visible){
       if(used.length>=limit)break
-      if(used.some(o=>Math.abs(o.cx-item.cx)<160&&Math.abs(o.cy-item.cy)<92||Math.abs(o.x-item.x)<80&&Math.abs(o.y-item.y)<82))continue
+      if(used.some(o=>Math.abs(o.cx-item.cx)<136&&Math.abs(o.cy-item.cy)<92||Math.abs(o.x-item.x)<80&&Math.abs(o.y-item.y)<82))continue
       const {node,id,x,y,down,dir}=item
       const lost=q.sample?.offline?.includes(id)
       const arrival=q.event?.picks?.find(p=>p.id===id&&p.enabled)?.p
