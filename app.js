@@ -9,7 +9,7 @@ const pad=n=>String(n).padStart(2,'0')
 const clock=t=>`${pad(Math.floor(t/60))}:${pad(Math.floor(t)%60)}.${Math.floor(t*10+1e-6)%10}`
 const kp=s=>`K${Math.floor(s/1000)}+${fmt(s%1000,1).padStart(5,'0')}`
 const split=(k,v)=>`<div class="dataSplit"><span>${k}</span><b>${v}</b></div>`
-const phases=[[0,'待机'],[15,'启动'],[30,'稳定截割'],[60,'事件密集'],[80,'单站离线']]
+let phases
 const url=new URLSearchParams(location.search)
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const compact=matchMedia('(max-width: 900px), (max-height: 530px), (max-width:1080px) and (pointer:coarse), (orientation:portrait) and (max-width:1200px)')
@@ -17,21 +17,18 @@ const state={
   time:0,playing:!reduce&&url.get('pause')!=='1',speed:1,
   tour:!reduce, cutaway:false, headlamp:true, selected:null,
   mode:'tour', clean:false, guided:!reduce, sound:false, drawer:'',
-  station:'MS-08',event:null,sample:null, eventLock:false,
+  station:'MS-07',event:null,sample:null, eventLock:false,
 }
 const sensors={
-  'RH-01':'悬臂式掘进机','CH4-01':'甲烷探头','WIND-01':'风速传感器','DUST-01':'粉尘传感器','ROOF-01':'顶板离层仪',
+  'CH4-01':'甲烷探头','WIND-01':'风速传感器','DUST-01':'粉尘传感器','ROOF-01':'顶板离层仪',
 }
 const meters={
-  current:['电流','A',1,'RH-01'], pressure:['液压','MPa',1,'RH-01'],
   ch4:['甲烷','%',2,'CH4-01'],wind:['风速','m/s',2,'WIND-01'],
   dust:['粉尘','mg/m³',1,'DUST-01'],temp:['温度','°C',1],
   separation:['顶板离层','mm',2,'ROOF-01'],
-  rpm:['截割转速','r/min',1,'RH-01'],oilTemp:['油温','°C',1],
-  power:['功率','kW',1],rate:['进尺速度','m/h',2],vibration:['机身振动','mm/s',2],
   humidity:['湿度','%RH',1],co:['一氧化碳','ppm',1],stress:['围岩应力','MPa',2]
 }
-const overview=['current','pressure','ch4','wind','dust','temp','separation']
+const overview=['ch4','wind','dust','temp','separation']
 let world,config,events,samples,review,setAudio,noticeTimer,step=-1,shownCount=-1,mileage=0
 let lastTick=0,lastFrame=0,ready=false,streamRecord=null,streamPending=null,streamRetry=0
 const chartSpan=1
@@ -57,7 +54,7 @@ function toolTray(show){
 }
 function panelChip(){
   const chip=state.cutaway?state.event?.id:state.selected
-  $('panelChip').textContent=chip?chip+' 详情':'运行监测'
+  $('panelChip').textContent=chip?chip+' 详情':'台阵监测'
 }
 function syncButtons(){
   iconButton('play',state.playing?'pause':'play',state.playing?'暂停  空格':'播放  空格')
@@ -86,9 +83,14 @@ function closeDrawer(){
   toolTray(false)
   syncButtons()
 }
+// During a guided visit follow the instrument on camera. Manual channel choices
+// last until the next camera stop and never interrupt a waveform review.
+function tourReceiver(t){
+  return t<30?'MS-07':t<47?'MS-09':'MS-11'
+}
 function stationChange(id){
   state.station=id; $('station').value=id
-  streamRecord=null
+  streamRecord=null;step=-1
 }
 function showPanel(show){
   if(show&&compact.matches)closeDrawer()
@@ -163,6 +165,7 @@ function clean(on){
 function seek(t){
   state.time=clamp(t,0,config.duration);state.eventLock=false;state.guided=false
   state.event=byTime(state.time)||null
+  if(state.tour&&!state.cutaway)stationChange(tourReceiver(state.time))
   if(state.cutaway&&!state.event)mode('tour')
   if(state.time>=config.duration)state.playing=false
   syncButtons();step=-1;buildPanel()
@@ -196,17 +199,17 @@ function toggleDrawer(kind){
   state.drawer=kind
   if(kind==='help'){
     title='操作指南'
-    const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换工况','轻触进度条上方工况'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
+    const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','轻触进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
     <p>点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
-    <p>本场景使用虚构巷道和合成信号，仅供演示，不用于现场安全判断。</p>`
+    <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
   } else if(kind==='events'){
     title='事件目录'
     html='<h3>全部记录 · 按时间排列</h3>'+eventsHTML()
   } else {
     title='设备索引'
     const row=id=>`<button class="deviceRow" data-device="${id}"><b>${id}</b><span>${deviceName(id)}</span><i class="online" data-link="${id}"></i></button>`
-    html=`<h3>掘进与环境</h3>${Object.keys(sensors).map(row).join('')}<h3>采集分站</h3>${[1,2,3,4].map(i=>row('AC-'+pad(i))).join('')}<h3>微震台阵</h3>${config.stations.map(s=>row(s.id)).join('')}`
+    html=`<h3>三分量检波器</h3>${config.stations.map(s=>row(s.id)).join('')}<h3>采集分站</h3>${[1,2,3,4].map(i=>row('AC-'+pad(i))).join('')}<h3>环境监测</h3>${Object.keys(sensors).map(row).join('')}`
   }
   $('drawer').innerHTML=`<div class="panelTitle"><h2>${title}</h2><button class="icon mini" id="hideDrawer" aria-label="关闭">${icon('close')}</button></div><div class="drawerBody">${html}</div>`
   $('hideDrawer').onclick=closeDrawer
@@ -275,16 +278,48 @@ function buildPanel(){
       html+=split('采集规格',config.fs+' Hz · '+config.adcBits+' bit')
       html+=config.stations.slice(i,i+3).map(s=>`<button class="deviceRow" data-device="${s.id}"><b>${s.id}</b>检波器<i class="online" data-link="${s.id}"></i>${icon('next')}</button>`).join('')
     } else {
-      const keys={'RH-01':['rpm','power','current','pressure','oilTemp','vibration','rate'],'CH4-01':['ch4','co'],'WIND-01':['wind','temp','humidity'],'DUST-01':['dust'],'ROOF-01':['separation','stress']}
+      const keys={'CH4-01':['ch4','co'],'WIND-01':['wind','temp','humidity'],'DUST-01':['dust'],'ROOF-01':['separation','stress']}
       html+=(keys[id]||[]).map(reading).join('')
     }
     html+='</div><div class="detailButtons"><button class="ghost" id="returnView">返回漫游</button></div>'
     panelContent(deviceName(id),html)
     $('returnView').onclick=stopFocus
   } else {
-    panelContent('运行监测',`<button class="machine" data-device="RH-01"><div>截割转速<span class="state" id="condition"></span></div><div class="rpm"><span><b data-value="rpm"></b> <small>r/min</small></span><canvas data-series="rpm" aria-hidden="true"></canvas></div></button>${overview.map(reading).join('')}`)
+    panelContent('台阵监测',`
+      <div class="arraySummary">
+        <span>检波器在线<b id="msCount"></b></span>
+        <span>采集分站在线<b id="acCount"></b></span>
+      </div>
+      <div class="arrayGrid" aria-label="检波器索引">
+        ${config.stations.map(({id})=>`<button class="arrayCell" aria-label="查看检波器 ${id}" data-receiver="${id}" data-device="${id}">${id.slice(-2)}</button>`).join('')}
+      </div>
+      <button id="receiverLink" title="查看检波器特写与诊断">
+        <span>${icon('signal')}<b id="receiverName"></b>${icon('next')}</span>
+        <span id="receiverNoise"></span>
+      </button>
+      ${overview.map(reading).join('')}`)
   }
   step=-1
+}
+function updateArray(sample){
+  const count=(ids,el)=>{
+    const online=ids.filter(id=>!isOffline(sample,id)).length
+    el.innerHTML=online+' <small>/ '+ids.length+'</small>'
+    el.classList.toggle('warn',online<ids.length)
+  }
+  count(config.stations.map(s=>s.id),$('msCount'))
+  count(Object.keys(sample.health).filter(id=>id.startsWith('AC-')),$('acCount'))
+  const id=state.station,record=sample.health[id]
+  all('[data-receiver]').forEach(b=>{
+    const active=b.dataset.receiver===id, off=isOffline(sample,b.dataset.receiver)
+    b.classList.toggle('current',active)
+    b.classList.toggle('disconnected',off)
+    b.title=b.dataset.receiver+(off?' · 离线':' · 在线')
+  })
+  $('receiverLink').dataset.device=id
+  $('receiverName').textContent=id
+  $('receiverNoise').textContent=record.online?'底噪 '+fmt(record.noise,4)+' mm/s':'离线，暂无采样'
+  $('receiverNoise').classList.toggle('warn',!record.online)
 }
 function telemetry(frame,sample){
   const n=config.stations.length
@@ -296,7 +331,7 @@ function telemetry(frame,sample){
     $('deviceState').classList.toggle('warn',off)
     if(state.selected&&document.querySelector('.hardware'))updateHardware(sample,state.selected)
   }
-  if($('condition'))$('condition').textContent=sample.state
+  if($('receiverLink'))updateArray(sample)
   all('[data-link]').forEach(el=>{
     const off=isOffline(sample,el.dataset.link)
     el.classList.toggle('off',off)
@@ -309,12 +344,12 @@ function telemetry(frame,sample){
   all('[data-series]').forEach(el=>{
     const k=el.dataset.series
     const data=samples.slice(Math.max(0,frame-99),frame+1).map(s=>s[k])
-    spark(el,data,k==='rpm'||k==='current'||k==='pressure'?'#52e5dc':'#6faee8')
+    spark(el,data,'#6faee8')
   })
 }
 
 function setupUI(){
-  for(const [id,caption] of Object.entries({home:'迎头',lamp:'头灯',help:'帮助',clean:'纯净'}))$(id).dataset.caption=caption
+  for(const [id,caption] of Object.entries({home:'起点',lamp:'头灯',help:'帮助',clean:'纯净'}))$(id).dataset.caption=caption
   const options=config.stations.map(s=>`<option>${s.id}</option>`).join('')
   $('labStation').innerHTML=$('station').innerHTML=options
   stationChange(state.station)
@@ -323,7 +358,7 @@ function setupUI(){
   $('scrub').max=config.duration
   $('phases').innerHTML=phases.map(([t,name],i)=>{
     const width=((phases[i+1]?.[0]??config.duration)-t)*100/config.duration
-    return `<button data-phase="${t}" data-short="${name.slice(-2)}" style="width:${width}%" title="${clock(t)}　${name}">${name}</button>`
+    return `<button data-phase="${t}" data-short="${i===0||i===2?name.slice(0,2):name.slice(-2)}" style="width:${width}%" title="${clock(t)}　${name}">${name}</button>`
   }).join('')
   $('marks').innerHTML=events.map(e=>`<i style="left:${e.t/config.duration*100}%"></i>`).join('')
   $('phases').onclick=e=>{
@@ -334,7 +369,7 @@ function setupUI(){
   $('speed').onchange=e=>state.speed=+e.target.value
   $('play').onclick=togglePlay
   $('restart').onclick=()=>{
-    state.time=0;state.event=null;state.speed=1;$('speed').value=1
+    stationChange(tourReceiver(0));state.time=0;state.event=null;state.speed=1;$('speed').value=1
     startTour();showPanel(!compact.matches)
   }
   $('station').onchange=e=>{
@@ -485,6 +520,7 @@ function frame(now){
     }
   }
   if(state.guided){
+    if(!state.cutaway&&tourReceiver(old)!==tourReceiver(state.time))stationChange(tourReceiver(state.time))
     if(old<65&&state.time>=65)mode('cutaway',true)
     if(old<80&&state.time>=80)mode('analysis',true)
   }
@@ -514,14 +550,11 @@ async function bootstrap(){
     api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js'),import('./audio.js')
   ])
   config=c;events=ev.events;samples=tele.samples;setAudio=audioModule.setAudio
-  samples[0].turns??=0
-  for(let i=1;i<samples.length;i++){
-    const a=samples[i-1], b=samples[i]
-    b.turns??=a.turns+(a.rpm+b.rpm)*(b.t-a.t)/120
-  }
+  phases=config.timeline.map(({t,state})=>[t,state])
   state.time=clamp(Number(url.get('t'))||0,0,config.duration)
   state.sample=currentSample()
   state.event=byTime(state.time)||null
+  if(state.time<65)state.station=tourReceiver(state.time)
   setupUI()
   if(events[1])$('alert').innerHTML=`${icon('signal')} 微震触发 · ${events[1].id}　查看震源 ${icon('next')}`
   review=createReview({api,events,config,choose,stationChange,clock,save(e){
@@ -529,7 +562,7 @@ async function bootstrap(){
     if(state.event?.id===e.id)state.event=e
     shownCount=-1
   }})
-  $('loading').textContent='正在载入巷道与设备'
+  $('loading').textContent='正在载入隧道与监测设备'
   $('load').style.width='16%'
   world=await worldModule.createWorld({
     canvas:$('world'),config,

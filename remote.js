@@ -351,7 +351,17 @@ function solve(stations, picks, vp, fs) {
   let m = coarseFit(xyz,rel,scale), fit = evaluate(m), damping = .01
   let converged = false
   for (let it = 0; it < 120; it++) {
-    if (Math.hypot(...fit.gradient) < 1e-7) { converged = true; break }
+    const gradientNorm = Math.hypot(...fit.gradient)
+    if (gradientNorm < 1e-7) { converged = true; break }
+    // At floating-point precision the objective can stop decreasing a step
+    // before the gradient threshold. Require a sub-micrometre Newton correction
+    // using the undamped Hessian, independent of the current damping factor.
+    if (gradientNorm < 1e-6) {
+      const h = inverse(fit.curvature)
+      if (h && Math.hypot(...h.map(row => row.reduce((v,a,j) => v+a*fit.gradient[j],0))) < 1e-6) {
+        converged = true; break
+      }
+    }
     const mat = inverse(fit.curvature, damping)
     if (!mat) { damping *= 8; continue }
     const delta = mat.map(row => -row.reduce((s,v,j) => s + v*fit.gradient[j], 0))

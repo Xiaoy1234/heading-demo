@@ -2,12 +2,12 @@
 <html lang="zh-CN">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="虚拟掘进巷道的三维漫游、三分量微震监测与震源复核。全部数据为仿真。">
+<meta name="description" content="直墙半圆拱隧道的三维漫游、三分量微震监测与震源复核。全部数据为仿真。">
 <link rel="preload" href="./preview/1.png" as="image">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark">
-<title>掘进巷道 · 微震监测 | 仿真演示</title>
+<title>隧道微震监测 | 仿真演示</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
 <link rel="stylesheet" href="./styles.css">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
@@ -33,7 +33,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
     document.head.append(link)
   }
   for (const file of ['env/mine.glb','equip/modules.glb','equip/layout.json']) hint('assets/'+file,'fetch')
-  for (const name of ['world','section','vendor/three.module','vendor/meshopt_decoder',
+  for (const name of ['world','probes','section','vendor/three.module','vendor/meshopt_decoder',
       'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js')
   for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
 }
@@ -65,12 +65,12 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 @media(prefers-reduced-motion:reduce){#boot .loadTrack::after{animation:none}}
 </style></head>
 <body>
-<canvas id="world" aria-label="掘进巷道三维场景，拖动转动视角，使用方向键移动"></canvas>
+<canvas id="world" aria-label="隧道三维场景，拖动转动视角，使用方向键移动"></canvas>
 <div id="shade" class="ui"></div>
 <header class="ui">
-  <div class="brand"><img src="mark.svg" alt=""><h1>掘进巷道 <span>·</span> 微震监测</h1><span class="badge">仿真演示</span></div>
+  <div class="brand"><img src="mark.svg" alt=""><h1>隧道微震监测</h1><span class="badge">仿真演示</span></div>
   <nav aria-label="显示模式">
-    <button data-mode="tour" class="active"><i data-i="cube"></i>巷道漫游</button>
+    <button data-mode="tour" class="active"><i data-i="cube"></i>隧道漫游</button>
     <button data-mode="cutaway"><i data-i="layers"></i>震源剖视</button>
     <button data-mode="analysis"><i data-i="signal"></i>信号分析</button>
   </nav>
@@ -86,7 +86,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   <div id="waveLegend" class="loc" hidden><span><span class="pColor">P</span> / <span class="sColor">S</span> 波前 · 14 ms 慢放示意</span><span class="divider"></span><span>拖动旋转　滚轮缩放</span></div>
   <aside id="rail" class="glass" aria-label="场景工具">
     <button id="tour" class="icon active" aria-label="自动巡游"><i data-i="route"></i></button>
-    <button id="home" class="icon" aria-label="回到迎头"><i data-i="target"></i></button>
+    <button id="home" class="icon" aria-label="回到巡游起点"><i data-i="target"></i></button>
     <button id="lamp" class="icon" aria-label="头灯  H"><i data-i="lamp"></i></button>
     <em></em>
     <button id="devices" class="icon" aria-label="设备索引"><i data-i="devices"></i></button>
@@ -127,7 +127,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
     <div class="clock"><strong id="time">00:00.0</strong><span> / </span><span id="duration">01:30</span></div>
     <button id="toggleScope" aria-label="展开波形" aria-expanded="false"><i data-i="signal"></i>波形</button>
     <div class="timeline">
-      <div id="phases" aria-label="跳转工况"></div>
+      <div id="phases" aria-label="跳转监测阶段"></div>
       <div id="bar"><div id="progress"></div><div id="marks"></div><span id="thumb"></span></div>
       <input id="scrub" type="range" min="0" max="90" step=".01" value="0" aria-label="演示进度">
     </div>
@@ -174,7 +174,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   </div>
 </section>
 <div id="boot">
-  <div class="bootBrand"><img src="mark.svg" alt=""><h2>掘进巷道 · 微震监测</h2><b>仿真演示</b></div>
+  <div class="bootBrand"><img src="mark.svg" alt=""><h2>隧道微震监测</h2><b>仿真演示</b></div>
   <div class="bootFoot">
     <div class="bootRow">
       <span id="loading" role="status">正在载入仿真数据</span>
