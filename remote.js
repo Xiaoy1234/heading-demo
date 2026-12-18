@@ -15,7 +15,10 @@ function numeric(v) {
 }
 
 async function load(file, binary = false) {
-  const response = await fetch(new URL('./data/' + file, import.meta.url))
+  const url = new URL('./data/' + file, import.meta.url)
+  // Waveforms, telemetry and catalogue must always be from the same build.
+  url.search = new URL(import.meta.url).search
+  const response = await fetch(url)
   if (!response.ok) throw Error('无法读取仿真记录 ' + file)
   return binary ? response.arrayBuffer() : response.json()
 }

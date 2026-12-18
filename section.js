@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {placeShield} from './shield.js?v=0e0c254078';
+import {placeShield} from './shield.js?v=466a9380f3';
 const V=([x,y,z])=>new T.Vector3(x,z,-y);
 const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});
 function label(str,color,width) {
@@ -60,8 +60,12 @@ export function makeSection(config,onSelect,shield){
     waveRing.renderOrder=3;waveRing.material.depthTest=false;scene.add(waveRing);
     o.userData={st,tag,l,waveRing};pins.push(o);
   }
-  const source=ball(new T.Vector3(),.52,0xffbf56),tag=label('反演震源','#ffcb7a',8);
-  const error=new T.Mesh(new T.SphereGeometry(1,22,12),new T.MeshBasicMaterial({color:0xffb84c,wireframe:true,transparent:true,opacity:.35}));
+  const source=ball(new T.Vector3(),.31,0xffb02e),tag=label('壁面震源','#ffcf83',8.8);
+  const refRing=new T.Mesh(new T.RingGeometry(.74,.88,48),mat(0xffb948,.94));
+  refRing.material.side=T.DoubleSide;refRing.material.depthTest=false;refRing.renderOrder=5;scene.add(refRing);
+  const estimate=ball(new T.Vector3(),.15,0xe0c2ff);
+  estimate.material.depthTest=false;estimate.renderOrder=6;
+  const error=new T.Mesh(new T.SphereGeometry(1,22,12),new T.MeshBasicMaterial({color:0xcfacff,wireframe:true,transparent:true,opacity:.55}));
   scene.add(tag,error);
   const waves=[1,2].map(i=>{const w=new T.Mesh(sphere,mat(i===1?0xffb257:0x60bbf1,.12));scene.add(w);return w});
   let angle=1.20,elev=.405,dist=69;
@@ -74,15 +78,23 @@ export function makeSection(config,onSelect,shield){
     camera.position.copy(target).add(new T.Vector3(Math.sin(az)*Math.cos(elev),Math.sin(elev),Math.cos(az)*Math.cos(elev)).multiplyScalar(r));
     camera.aspect=aspect;camera.lookAt(target);
     zoom.project(camera,1000*aspect,1000,1,both||aspect<1?0:.049,aspect<1?0:.062);
-    source.visible=tag.visible=Boolean(ev?.pos);error.visible=!!ev?.sigma&&source.visible;
+    // Start the wavefronts and travel paths at the known wall excitation.
+    // The independently solved position may fall on either side of the wall.
+    source.visible=tag.visible=refRing.visible=Boolean(ev?.wall);
+    estimate.visible=Boolean(ev?.pos);error.visible=!!ev?.sigma&&estimate.visible;
     if(source.visible){
-      const p=V(ev.pos);source.position.copy(p);tag.position.copy(p);tag.position.y+=2.05;
+      const p=V(ev.wall);source.position.copy(p);tag.position.copy(p);tag.position.y+=2.05;
+      refRing.position.copy(p);refRing.rotation.y=-Math.sign(ev.wall[0])*Math.PI/2;
+      if(estimate.visible)estimate.position.copy(V(ev.pos));
       if(error.visible){
-        error.position.copy(p);
+        error.position.copy(estimate.position);
         error.scale.set(...[ev.sigma[0],ev.sigma[2],ev.sigma[1]].map(a=>Math.max(.05,a)));
       }
     }
-    const fraction=(Math.max(0,t-(ev?.t||0))%5)/5;
+    // 100x slow motion. Even the most distant S arrival is inside this
+    // 28 ms window, which fits between consecutive playback events.
+    const elapsed=(Math.max(0,t-(ev?.wallTime||0))%2.8)/100;
+    const fraction=elapsed/.028;
     for(const o of pins){
       const {st,l}=o.userData,id=st.id;
       const off=offline.includes(id),selected=sel===id;
@@ -92,10 +104,11 @@ export function makeSection(config,onSelect,shield){
       ring.visible=false;
       if(l.visible){
         const delta=source.position.clone().sub(o.position);
-        l.scale.y=delta.length()/l.geometry.parameters.height;
+        const distance=delta.length();
+        l.scale.y=distance/l.geometry.parameters.height;
         l.position.copy(o.position).lerp(source.position,.5);l.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),delta.normalize());
-        const pLag=fraction*.014-delta.length()/config.vp;
-        const sLag=fraction*.014-delta.length()/config.vs;
+        const pLag=elapsed-distance/config.vp;
+        const sLag=elapsed-distance/config.vs;
         const lag=sLag>=0?sLag:pLag;
         if(lag>=0&&lag<.0019){
           ring.visible=true;ring.position.copy(o.position);ring.quaternion.copy(camera.quaternion);
@@ -108,12 +121,16 @@ export function makeSection(config,onSelect,shield){
     }
     waves.forEach((w,i)=>{
       w.visible=source.visible;
-      w.position.copy(source.position);w.scale.setScalar(.014*fraction*(i?config.vs:config.vp));
+      w.position.copy(source.position);w.scale.setScalar(elapsed*(i?config.vs:config.vp));
       w.material.opacity=.17*(1-fraction)**2;
     });
     renderer.render(scene,camera);
   }
   return {render,rotate(dx,dy){angle-=dx*.007;elev=T.MathUtils.clamp(elev+dy*.005,-.12,1.36)},
     zoom(d){dist=T.MathUtils.clamp(dist+d*.032,28,106)},
-    pick(pt,click){ray.setFromCamera(pt,camera);const h=ray.intersectObjects(pins,false)[0];if(h&&click)onSelect(h.object.userData.st.id);if(h)return true;const machineHit=ray.intersectObjects(machineParts,false)[0];if(machineHit&&click)onSelect('TBM-01');return !!machineHit}};
+    pick(pt,click){ray.setFromCamera(pt,camera);
+      if(source.visible&&ray.intersectObjects([source,refRing,tag],false).length){
+        if(click)onSelect('wall');return true;
+      }
+      const h=ray.intersectObjects(pins,false)[0];if(h&&click)onSelect(h.object.userData.st.id);if(h)return true;const machineHit=ray.intersectObjects(machineParts,false)[0];if(machineHit&&click)onSelect('TBM-01');return !!machineHit}};
 }

@@ -1,12 +1,13 @@
 import {MeshoptDecoder} from './vendor/meshopt_decoder.js';
 import * as T from 'three';
-import {attachZoom} from './zoom.js?v=0e0c254078';
+import {attachZoom} from './zoom.js?v=466a9380f3';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {mountLabels} from './probes.js?v=0e0c254078';
-import {mix} from './audio.js?v=0e0c254078';
-import {installShield} from './shield.js?v=0e0c254078';
-import {makeSection} from './section.js?v=0e0c254078';
+import {mountLabels} from './probes.js?v=466a9380f3';
+import {mix} from './audio.js?v=466a9380f3';
+import {installShield} from './shield.js?v=466a9380f3';
+import {wallSource} from './wall.js?v=466a9380f3';
+import {makeSection} from './section.js?v=466a9380f3';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
 const route=[
@@ -21,13 +22,15 @@ const route=[
  [32,-.16,92.58,1.90, .71,94,4.36,50],
  [35,.41,93.49,3.50, .7,94.08,4.32,35],
  [36.5,.49,93.64,3.62, .7,94.08,4.32,35],
- [40,.51,95.39,1.77, .54,101.92,2.9,62],
+ [39.3,.42,95.29,1.74, -2.57,100,1.72,61],
+ [41.5,.19,97.05,1.61, -2.57,100,1.72,57],
  [44,.32,100.5,1.56, .17,110.51,2.18,60],
  [47,.77,104.33,1.56, 2.02,106.35,1.55,54],
  [49,1.824,105.56,1.64, 2.48,106,1.466,45],
  [50.5,1.89,105.82,1.57, 2.48,106,1.463,46],
- [53,.29,104.17,1.58, .39,110.28,1.95,62],
- [55,.18,105.22,1.51, .09,111.02,1.95,59],
+ [52.6,.51,104.46,1.62, 2.57,108,1.45,58],
+ [53.7,.34,104.65,1.6, 2.57,108,1.45,58],
+ [55.5,.18,105.22,1.51, .09,111.02,1.95,59],
  [57.5,-.16,106.52,1.47, .21,111.88,1.94,58],
  [65,0,105.29,1.57,0,111.54,1.93,60],
  [90,.26,87.03,1.48, -.24,101.4,2.21,61]
@@ -172,7 +175,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   const torch=new T.SpotLight(0xfff4df,13,14,PI*.199,.77,1.65);
   scene.add(torch,torch.target);
   const machine=installShield({T,scene,renderer,model:tbm.scene,click,V,glow,mobile});
-  const labels=mountLabels(targets,onSelect);
+  const labels=mountLabels(targets,onSelect),wall=wallSource(scene,canvas);
   // A single reflected view shared by the wet floor. Geometry occludes the reflection everywhere outside puddles.
   const mirror=new Reflector(new T.PlaneGeometry(5.4,119.9),{color:0x98aab3,textureWidth:600,textureHeight:336,clipBias:.00005,multisample:0});
   mirror.material.transparent=true;mirror.material.opacity=.63;mirror.renderOrder=1;
@@ -218,6 +221,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);
     if(state.cutaway)return section.pick(pointer,select);
     ray.setFromCamera(pointer,camera);ray.far=32;
+    if(!state.selected&&wall.hit(ray)){if(select)onSelect('wall');return true}
     const hit=ray.intersectObjects(click.filter(o=>o.parent.visible),false)[0];
     if(hit&&select)onSelect(hit.object.userData.uid);
     return !!hit;
@@ -275,7 +279,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const dt=clamp(q.dt||1/60,.001,.075);
     resize();
     if(cutaway){
-      labels.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s,zoom);
+      labels.hide();wall.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s,zoom);
       mix(t,s,94,0,playing,event);return;
     }
     if(tour){manual=false;focus=null;orbit=null;lookAt(...drive(t))}
@@ -328,7 +332,11 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const wide=!q.clean&&document.body.classList.contains('wide');
     const base=clamp(camera.aspect/.99,.62,1)*(wide?clamp(camera.aspect/1.64,.75,.945):1);
     zoom.project(camera,width,height,base,0,wide?.046:0);
-    camera.updateMatrixWorld();if(front)labels.hide();else labels.update(camera,q,width,height);mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
+    camera.updateMatrixWorld();
+    if(front)wall.hide();
+    if(front||wall.update(q,camera))labels.hide();
+    else labels.update(camera,q,width,height);
+    mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
     renderer.render(scene,camera);
   }
   function fly(p,q,fov=48){
@@ -341,6 +349,12 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   }
   function home(){fly(...drive(0))}
   function look(id,view='face'){
+    if(id==='wall'){
+      const [x,y,z]=view;
+      zoom.reset();keys.clear();manual=false;focus=null;orbit=null;
+      lookAt(V(Math.sign(x)*.44,y-2.16,1.57),V(x,y,z),57);
+      return;
+    }
     if(id==='TBM-01'){
       if(view==='rear'){fly(V(-.19,104.9,1.57),V(.06,111.34,1.54),60);return}
       zoom.reset();keys.clear();manual=false;focus=null;orbit=[-.58,.23,1.03];lookAt(...faceCamera(...orbit));return
@@ -358,6 +372,6 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   }
   await renderer.compileAsync(scene,camera);
   onProgress(1);
-  return {update:frame,home,resetZoom:zoom.reset,focus:look,stopFocus(){const s=clamp(-camera.position.z-1,2,107);fly(V(.18,s,1.68),V(0,s+5,1.45),55)},resize,
+  return {update:frame,home,hasWall:true,resetZoom:zoom.reset,focus:look,stopFocus(){const s=clamp(-camera.position.z-1,2,107);fly(V(.18,s,1.68),V(0,s+5,1.45),55)},resize,
     info:()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
 }

@@ -1,10 +1,10 @@
-import {attachZoom} from './zoom.js?v=0e0c254078'
+import {attachZoom} from './zoom.js?v=466a9380f3'
 // Reduced capability path for browsers without WebGL 2. The analyst tools stay available.
 export async function createWorld(options) {
   const {canvas,onStation,onProgress}=options;
   try {
     if(!window.WebGL2RenderingContext || new URLSearchParams(location.search).has('still')) throw Error('WebGL2 unavailable');
-    const world=await import('./world.js?v=0e0c254078');
+    const world=await import('./world.js?v=466a9380f3');
     return await world.createWorld(options);
   } catch(e) {
     console.warn('三维场景不可用，启用 Cycles 静帧预览',e.message);

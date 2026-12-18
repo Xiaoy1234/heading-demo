@@ -1,9 +1,9 @@
-import {initConsole} from './console.js?v=0e0c254078'
-import {drawFrequency} from './frequency.js?v=0e0c254078'
-import {addShield,sampleShield} from './shield-rig.js?v=0e0c254078'
-import {icon,setupIcons} from './icons.js?v=0e0c254078'
-import {fmt,stream,spark,empty} from './plots.js?v=0e0c254078'
-import {createReview} from './review.js?v=0e0c254078'
+import {initConsole} from './console.js?v=466a9380f3'
+import {drawFrequency} from './frequency.js?v=466a9380f3'
+import {addShield,sampleShield} from './shield-rig.js?v=466a9380f3'
+import {icon,setupIcons} from './icons.js?v=466a9380f3'
+import {fmt,stream,spark,empty} from './plots.js?v=466a9380f3'
+import {createReview} from './review.js?v=466a9380f3'
 
 const $=id=>document.getElementById(id)
 const all=selector=>document.querySelectorAll(selector)
@@ -50,7 +50,7 @@ const chartSpan=1
 setupIcons()
 $('retry').onclick=()=>location.reload()
 
-import {api} from './remote.js?v=0e0c254078'
+import {api} from './remote.js?v=466a9380f3'
 function notice(message){
   clearTimeout(noticeTimer)
   $('notice').textContent=message; $('notice').hidden=false
@@ -68,13 +68,14 @@ function toolTray(show){
   $('openTools').setAttribute('aria-expanded',String(show))
 }
 function panelChip(){
-  const chip=state.cutaway?state.event?.id:state.selected
+  const chip=state.cutaway||state.selected==='wall'?state.event?.id:state.selected
   $('panelChip').textContent=chip===shieldID?'盾构机 '+fmt(state.sample?.rpm,2)+' r/min':chip?chip+' 详情':'台阵监测'
 }
 function updateMotion(){
   let label=state.cutaway?'震源剖视':state.selected?'设备特写':state.tour?'自动巡游':'自由漫游'
   if(!state.cutaway){
-    if(state.selected===shieldID)label=state.shieldView==='rear'?'盾尾平台':'刀盘观察位'
+    if(state.selected==='wall'||(state.tour&&((state.time>=38.6&&state.time<42.1)||(state.time>=52&&state.time<54.2))))label='壁面震源'
+    else if(state.selected===shieldID)label=state.shieldView==='rear'?'盾尾平台':'刀盘观察位'
     else if(state.tour&&state.time>=53&&state.time<65)label=state.time<57.5?'盾尾平台':'刀盘观察位'
   }
   if($('motion').textContent!==label)$('motion').textContent=label
@@ -87,7 +88,10 @@ function syncShield(){
 function syncButtons(){
   iconButton('play',state.playing?'pause':'play',state.playing?'暂停  空格':'播放  空格')
   syncShield()
-  $('waveLegend').hidden=!state.cutaway||!state.event?.pos
+  $('waveLegend').hidden=!state.cutaway||!state.event?.wall
+  $('wallQuick').hidden=!state.cutaway||!state.event?.wall||!world?.hasWall
+  $('backSection').hidden=state.selected!=='wall'
+  document.body.classList.toggle('wallFocus',state.selected==='wall')
   panelChip()
   document.body.classList.toggle('sectionView',state.cutaway)
   $('mileage').textContent=state.cutaway?'局部坐标 · m':kp(mileage)
@@ -173,6 +177,15 @@ function choose(id,view='analysis'){
   state.event=e; state.playing=false
   mode(view)
 }
+function inspectWall(event=state.event){
+  if(!event?.wall||!world.hasWall){notice('壁面特写需要三维场景');return}
+  const t=event.t+.12
+  if(state.cutaway||state.selected)mode('tour')
+  state.time=t;state.event=event;state.eventLock=true
+  state.playing=false;state.tour=false;state.guided=false;state.selected='wall'
+  world.focus('wall',event.wall)
+  closeDrawer();showPanel(!compact.matches);step=-1
+}
 function focus(id){
   state.guided=false;state.tour=false
   if(state.cutaway)mode('tour')
@@ -210,6 +223,10 @@ function seek(t){
   state.time=clamp(t,0,config.duration);state.eventLock=false;state.guided=false
   state.event=byTime(state.time)||null
   if(state.tour&&!state.cutaway)stationChange(tourReceiver(state.time))
+  if(state.selected==='wall'){
+    if(state.event)world.focus('wall',state.event.wall)
+    else {state.tour=true;mode('tour')}
+  }
   if(state.cutaway&&!state.event)mode('tour')
   if(state.time>=config.duration)state.playing=false
   syncButtons();step=-1;buildPanel()
@@ -225,6 +242,7 @@ function closeTop(){
   else if(state.drawer)closeDrawer()
   else if(compact.matches&&!$('panel').hidden)showPanel(false)
   else if(document.body.classList.contains('toolsOpen'))toolTray(false)
+  else if(state.selected==='wall')mode('cutaway')
   else if(state.selected)stopFocus()
   else if(state.cutaway)mode('tour')
 }
@@ -246,7 +264,7 @@ function toggleDrawer(kind){
     title='操作指南'
     const tips=compact.matches?[['转动视角','单指拖动'],['放大或缩小','双指张开、捏合或点 ＋ / −'],['平移画面','放大后双指同向拖动'],['恢复缩放','点右侧倍率'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','展开波形后点选进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
-    <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
+    <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看剖视，选“壁面特写”查看激发点。定位偏差为反演位置与壁面参考点的三维距离。进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
     <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
   } else if(kind==='events'){
     title='事件目录'
@@ -268,6 +286,7 @@ function panelContent(title,html){
   if(title==='台阵监测'&&!compact.matches)$('panelTitle').innerHTML=icon('array')+title
   else $('panelTitle').textContent=title
   $('panelBody').innerHTML=html
+  $('panelBody').scrollTop=0
 }
 const diagnostics=[
   ['voltage','供电电压','V',2],['clockUs','校时偏差','μs',2],
@@ -316,11 +335,20 @@ function buildPanel(){
   const overviewMode=!id&&!state.cutaway
   $('panel').classList.toggle('overview',overviewMode)
   $('panelTitle').classList.toggle('network',overviewMode)
-  if(state.cutaway){
+  if(state.cutaway||id==='wall'){
     const e=state.event
     if(!e)return
     const p=e.pos
+    const [x,y,h]=e.wall
+    const delta=p?Math.hypot(...p.map((v,i)=>v-e.wall[i])):null
+    const ref=`<div id="wallRef" data-wall="${e.wall.join(',')}">
+      <div><b>${icon('target')}${x>0?'右':'左'}壁震源</b>
+      ${world.hasWall&&state.cutaway?`<button id="wallView" data-wall-view>壁面特写 ${icon('next')}</button>`:''}</div>
+      <span>${kp(y)}　离地 ${fmt(h,2)} m</span>
+    </div>`
     panelContent('震源定位',`<div class="details"><div class="dataSplit"><strong>${e.id}</strong>${clock(e.t)}<span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span></div>
+      ${ref}
+      <div class="wallFit"><b>反演位置</b><span>${p?'偏差 '+fmt(delta,2)+' m':'未定位'}</span></div>
       ${p?split('横向 X',fmt(p[0],2)+' m')+split('里程 Y',fmt(p[1],2)+' m')+split('高程 Z',fmt(p[2],2)+' m'):''}
       ${split('参与台站',e.used+' / '+config.stations.length)}
       ${split('走时 RMS',Number.isFinite(e.rms)?fmt(e.rms,3)+' ms':'—')}
@@ -529,13 +557,15 @@ function setupUI(){
     toolTray(false)
   })
   $('world').addEventListener('wheel',()=>{if(state.cutaway)state.guided=false})
+  $('backSection').onclick=()=>mode('cutaway')
   $('alert').onclick=()=>choose(events[1].id,'cutaway')
   all('[data-mode]').forEach(el=>el.onclick=()=>mode(el.dataset.mode))
   document.addEventListener('click',e=>{
     const btn=e.target.closest('button')
     if(!btn)return
     const d=btn.dataset
-    if(d.shieldView)switchShield(d.shieldView)
+    if('wallView' in d)inspectWall()
+    else if(d.shieldView)switchShield(d.shieldView)
     else if('shieldExit' in d)stopFocus()
     else if(d.device)focus(d.device)
     else if(d.event)choose(d.event,'cutaway')
@@ -620,6 +650,10 @@ function frame(now){
     if(next?.id!==state.event?.id) {
       state.event=next
       panelChip()
+      if(state.selected==='wall'&&next){
+        world.focus('wall',next.wall)
+        if(!$('panel').hidden)buildPanel()
+      }
       if(state.mode==='cutaway')buildPanel()
       if(state.mode==='analysis'&&next)review.open(next,state.station)
     }
@@ -652,7 +686,7 @@ function worldState(dt){
 
 async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
-    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=0e0c254078'),import('./audio.js?v=0e0c254078')
+    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=466a9380f3'),import('./audio.js?v=466a9380f3')
   ])
   config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
   phases=config.timeline.map(({t,state})=>[t,state])
@@ -673,6 +707,7 @@ async function bootstrap(){
     canvas:$('world'),config,
     onSelect:id=>{
       if(!ready)return
+      if(id==='wall'){inspectWall();return}
       if(state.cutaway&&id?.startsWith('MS')){
         stationChange(id);state.guided=false
         notice('已切换至 '+id+' 三分量波形')
@@ -686,7 +721,8 @@ async function bootstrap(){
   $('load').style.width='100%'
   showPanel(!compact.matches)
   const initial=url.get('mode')
-  if(initial==='shield')focus(shieldID)
+  if(initial==='wall'&&world.hasWall)inspectWall(events.findLast(e=>e.wallTime<=state.time)||defaultEvent())
+  else if(initial==='shield')focus(shieldID)
   else if(initial==='clean')clean(true)
   else if(initial==='analysis'||initial==='cutaway')mode(initial)
   else syncButtons()
