@@ -1,5 +1,5 @@
 // Locally synthesised ambience. Output is opt-in, all source gains follow the same clock.
-let ac, master, air, hiss, stereo, enabled=false;
+let ac, master, air, hiss, stereo, drive, hydraulic, enabled=false;
 let tick=-1, previous=-1;
 function setup() {
   ac=new AudioContext();
@@ -19,6 +19,7 @@ function setup() {
   air=noise(287,.85,master);air.gain.value=.18;
   sine(49.9,.011,master);sine(99.8,.005,master);
   hiss=noise(1630,1,stereo);
+  drive=noise(110,1.9,stereo);hydraulic=noise(455,1.2,stereo);
 }
 export function setAudio(value) {
   if(value&&!ac)setup();
@@ -32,6 +33,10 @@ export function mix(t,s,station,pan,playing,event) {
   if(!playing)return;
   stereo.pan.setTargetAtTime(Math.max(-1,Math.min(pan,1)),now,.08);
   hiss.gain.setTargetAtTime(.014+.004*(s.wind||0),now,.15);
+  const proximity=Math.max(0,Math.min(1,(station-87)/23))
+  const speed=Math.min(1,(s.rpm||0)/2)
+  drive.gain.setTargetAtTime(.32*speed*proximity,now,.1)
+  hydraulic.gain.setTargetAtTime(.075*proximity*Math.min(1,(s.thrust||0)/7900),now,.17)
   const k=Math.floor(t/4.47);
   const alert=event&&previous<event.t&&t>=event.t&&t-previous<.2;
   if(k!==tick||alert) {

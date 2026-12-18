@@ -220,7 +220,7 @@
   "id": "MS-02"
  },
  {
-  "key": "Pickup",
+  "key": "PickupCrown",
   "p": [
    0.75,
    60,
@@ -261,7 +261,7 @@
   "id": "MS-05"
  },
  {
-  "key": "Pickup",
+  "key": "PickupCrown",
   "p": [
    0.75,
    78,
@@ -302,7 +302,7 @@
   "id": "MS-08"
  },
  {
-  "key": "Pickup",
+  "key": "PickupCrown",
   "p": [
    0.75,
    94,
@@ -343,7 +343,7 @@
   "id": "MS-11"
  },
  {
-  "key": "Pickup",
+  "key": "PickupCrown",
   "p": [
    0.75,
    106,

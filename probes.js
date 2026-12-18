@@ -16,7 +16,7 @@ export function mountLabels(targets,onSelect){
     node.onclick=()=>onSelect(id)
     node.hidden=true
     layer.appendChild(node)
-    const anchor=device.localToWorld(new T.Vector3(.204,.035,0))
+    const anchor=device.localToWorld(new T.Vector3(.136,0,0))
     list.push({node,anchor,id,small:node.querySelector('small'),point:new T.Vector3()})
   }
   let timestamp=-1
@@ -32,7 +32,7 @@ export function mountLabels(targets,onSelect){
     for(const item of list){
       const {point,anchor}=item
       item.distance=camera.position.distanceTo(anchor)
-      if(item.distance<1.55||item.distance>17)continue
+      if(item.distance<1.37||item.distance>17)continue
       point.copy(anchor).project(camera)
       if(point.z<=0||point.z>1)continue
       const x=viewport.left+(point.x+1)*viewport.width*.5, y=viewport.top+(1-point.y)*viewport.height*.5

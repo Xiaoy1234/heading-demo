@@ -1,3 +1,4 @@
+import {addShield,sampleShield} from './shield-rig.js'
 import {icon,setupIcons} from './icons.js'
 import {fmt,stream,spark,empty} from './plots.js'
 import {createReview} from './review.js'
@@ -17,12 +18,16 @@ const state={
   time:0,playing:!reduce&&url.get('pause')!=='1',speed:1,
   tour:!reduce, cutaway:false, headlamp:true, selected:null,
   mode:'tour', clean:false, guided:!reduce, sound:false, drawer:'',
-  station:'MS-07',event:null,sample:null, eventLock:false,
+  station:'MS-07',event:null,sample:null, eventLock:false, shieldView:'face',
 }
+const shieldID='TBM-01'
 const sensors={
   'CH4-01':'甲烷探头','WIND-01':'风速传感器','DUST-01':'粉尘传感器','ROOF-01':'顶板离层仪',
 }
 const meters={
+  rpm:['刀盘转速','r/min',2], torque:['刀盘扭矩','kN·m',0], thrust:['总推力','kN',0],
+  advanceRate:['推进速率','mm/min',1], shaftPower:['刀盘功率','kW',1],
+  turns:['累计转数','转',3], advanceMm:['累计推进','mm',2],
   ch4:['甲烷','%',2,'CH4-01'],wind:['风速','m/s',2,'WIND-01'],
   dust:['粉尘','mg/m³',1,'DUST-01'],temp:['温度','°C',1],
   separation:['顶板离层','mm',2,'ROOF-01'],
@@ -54,11 +59,24 @@ function toolTray(show){
 }
 function panelChip(){
   const chip=state.cutaway?state.event?.id:state.selected
-  $('panelChip').textContent=chip?chip+' 详情':'台阵监测'
+  $('panelChip').textContent=chip===shieldID?'盾构机 '+fmt(state.sample?.rpm,2)+' r/min':chip?chip+' 详情':'台阵监测'
+}
+function updateMotion(){
+  let label=state.cutaway?'震源剖视':state.selected?'设备特写':state.tour?'自动巡游':'自由漫游'
+  if(!state.cutaway){
+    if(state.selected===shieldID)label=state.shieldView==='rear'?'盾尾平台':'刀盘观察位'
+    else if(state.tour&&state.time>=53&&state.time<65)label=state.time<57.5?'盾尾平台':'刀盘观察位'
+  }
+  if($('motion').textContent!==label)$('motion').textContent=label
+}
+function syncShield(){
+  document.body.classList.toggle('shieldFocus',state.selected===shieldID)
+  all('[data-shield-view]').forEach(b=>pressed(b,b.dataset.shieldView===state.shieldView))
+  updateMotion()
 }
 function syncButtons(){
   iconButton('play',state.playing?'pause':'play',state.playing?'暂停  空格':'播放  空格')
-  $('motion').textContent=state.cutaway?'震源剖视':state.selected?'设备特写':state.tour?'自动巡游':'自由漫游'
+  syncShield()
   $('waveLegend').hidden=!state.cutaway||!state.event?.pos
   panelChip()
   document.body.classList.toggle('sectionView',state.cutaway)
@@ -142,6 +160,7 @@ function focus(id){
   state.guided=false;state.tour=false
   if(state.cutaway)mode('tour')
   state.selected=id
+  if(id===shieldID)state.shieldView='face'
   if(id.startsWith('MS-'))stationChange(id)
   world.focus(id)
   closeDrawer(); showPanel(!compact.matches)
@@ -149,6 +168,14 @@ function focus(id){
 function stopFocus(){
   world.stopFocus(); state.selected=null; state.tour=false
   syncButtons(); buildPanel()
+  if(compact.matches)showPanel(false)
+}
+function switchShield(view){
+  if(state.selected!==shieldID)return
+  state.shieldView=view
+  world.focus(shieldID,view)
+  syncShield()
+  if(compact.matches)showPanel(false)
 }
 function startTour(){
   if(state.selected)world.stopFocus()
@@ -188,6 +215,7 @@ function eventsHTML(){
   return events.map(e=>`<button class="evRow ${state.event?.id===e.id?'active':''}" data-event="${e.id}"><b>${e.id}</b><span>${clock(e.t)}</span><span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span>${icon('next')}</button>`).join('')
 }
 function deviceName(id){
+  if(id===shieldID)return '盾构机'
   if(id.startsWith('MS'))return '三分量检波器'
   if(id.startsWith('AC'))return '采集分站'
   return sensors[id]||'监测设备'
@@ -201,7 +229,7 @@ function toggleDrawer(kind){
     title='操作指南'
     const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','轻触进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
-    <p>点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
+    <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
     <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
   } else if(kind==='events'){
     title='事件目录'
@@ -209,7 +237,7 @@ function toggleDrawer(kind){
   } else {
     title='设备索引'
     const row=id=>`<button class="deviceRow" data-device="${id}"><b>${id}</b><span>${deviceName(id)}</span><i class="online" data-link="${id}"></i></button>`
-    html=`<h3>三分量检波器</h3>${config.stations.map(s=>row(s.id)).join('')}<h3>采集分站</h3>${[1,2,3,4].map(i=>row('AC-'+pad(i))).join('')}<h3>环境监测</h3>${Object.keys(sensors).map(row).join('')}`
+    html=`<h3>施工设备</h3>${row(shieldID)}<h3>三分量检波器</h3>${config.stations.map(s=>row(s.id)).join('')}<h3>采集分站</h3>${[1,2,3,4].map(i=>row('AC-'+pad(i))).join('')}<h3>环境监测</h3>${Object.keys(sensors).map(row).join('')}`
   }
   $('drawer').innerHTML=`<div class="panelTitle"><h2>${title}</h2><button class="icon mini" id="hideDrawer" aria-label="关闭">${icon('close')}</button></div><div class="drawerBody">${html}</div>`
   $('hideDrawer').onclick=closeDrawer
@@ -251,6 +279,20 @@ function updateHardware(sample,id){
     el.innerHTML=Number.isFinite(v)?fmt(v,digits)+' <small>'+unit+'</small>':'—'
   }
 }
+function shieldPanel(){
+  const keys=['rpm','torque','thrust','advanceRate','shaftPower','turns','advanceMm']
+  panelContent('盾构机工况',`
+    <div class="shieldIdentity"><b>TBM-01</b><span>⌀ 4.24 m</span><strong id="shieldState"></strong></div>
+    <div class="rigViews" aria-label="盾构机视角">
+      <button data-shield-view="face">刀盘正面</button>
+      <button data-shield-view="rear">盾尾平台</button>
+    </div>
+    <div class="shieldMeters">${keys.map(reading).join('')}
+      <div class="detailButtons"><button class="ghost" id="returnView">返回漫游</button></div>
+    </div>`)
+  $('returnView').onclick=stopFocus
+  syncShield()
+}
 function buildPanel(){
   const id=state.selected
   if(state.cutaway){
@@ -265,6 +307,8 @@ function buildPanel(){
       <p>${e.reason}</p>
       <div class="detailButtons"><button class="primary" data-analysis>${icon('signal')}信号分析</button></div>
       </div>${eventsHTML()}`)
+  } else if(id===shieldID){
+    shieldPanel()
   } else if(id){
     let html=`<div class="details">${split(id,'<span id="deviceState">在线</span>')}`
     if(id.startsWith('MS')||id.startsWith('AC'))html+=hardwareGrid()
@@ -286,6 +330,10 @@ function buildPanel(){
     $('returnView').onclick=stopFocus
   } else {
     panelContent('台阵监测',`
+      <button id="shieldEntry" data-device="TBM-01" title="查看盾构机工况及刀盘正面">
+        <span class="rotor"></span><strong>盾构机</strong>
+        <b data-value="rpm"></b><small>r/min</small>${icon('next')}
+      </button>
       <div class="arraySummary">
         <span>检波器在线<b id="msCount"></b></span>
         <span>采集分站在线<b id="acCount"></b></span>
@@ -332,6 +380,9 @@ function telemetry(frame,sample){
     if(state.selected&&document.querySelector('.hardware'))updateHardware(sample,state.selected)
   }
   if($('receiverLink'))updateArray(sample)
+  if($('shieldState'))$('shieldState').textContent=sample.shieldState
+  if(state.selected===shieldID&&compact.matches)panelChip()
+  all('.rotor').forEach(node=>node.style.transform='rotate('+sample.turns+'turn)')
   all('[data-link]').forEach(el=>{
     const off=isOffline(sample,el.dataset.link)
     el.classList.toggle('off',off)
@@ -344,7 +395,7 @@ function telemetry(frame,sample){
   all('[data-series]').forEach(el=>{
     const k=el.dataset.series
     const data=samples.slice(Math.max(0,frame-99),frame+1).map(s=>s[k])
-    spark(el,data,'#6faee8')
+    spark(el,data,el.closest('.shieldMeters')?'#e9b667':'#6faee8')
   })
 }
 
@@ -439,7 +490,9 @@ function setupUI(){
     const btn=e.target.closest('button')
     if(!btn)return
     const d=btn.dataset
-    if(d.device)focus(d.device)
+    if(d.shieldView)switchShield(d.shieldView)
+    else if('shieldExit' in d)stopFocus()
+    else if(d.device)focus(d.device)
     else if(d.event)choose(d.event,'cutaway')
     else if('analysis' in d)mode('analysis')
     if(e.detail>0)btn.blur()
@@ -485,6 +538,7 @@ function readouts(){
   const frame=Math.floor(t*10+1e-5)
   if(frame!==step){
     step=frame
+    updateMotion()
     $('time').textContent=clock(t)
     telemetry(frame,sample)
     const i=phases.findLastIndex(([start])=>start<=t)
@@ -509,7 +563,7 @@ function frame(now){
   lastFrame=now
   const old=state.time
   if(state.playing)state.time=Math.min(config.duration,state.time+dt*state.speed)
-  state.sample=currentSample()
+  state.sample=sampleShield(samples,state.time)
   if(!state.eventLock){
     const next=byTime(state.time)||null
     if(next?.id!==state.event?.id) {
@@ -549,10 +603,10 @@ async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
     api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js'),import('./audio.js')
   ])
-  config=c;events=ev.events;samples=tele.samples;setAudio=audioModule.setAudio
+  config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
   phases=config.timeline.map(({t,state})=>[t,state])
   state.time=clamp(Number(url.get('t'))||0,0,config.duration)
-  state.sample=currentSample()
+  state.sample=sampleShield(samples,state.time)
   state.event=byTime(state.time)||null
   if(state.time<65)state.station=tourReceiver(state.time)
   setupUI()
@@ -581,7 +635,8 @@ async function bootstrap(){
   $('load').style.width='100%'
   showPanel(!compact.matches)
   const initial=url.get('mode')
-  if(initial==='clean')clean(true)
+  if(initial==='shield')focus(shieldID)
+  else if(initial==='clean')clean(true)
   else if(initial==='analysis'||initial==='cutaway')mode(initial)
   else syncButtons()
   world.update(worldState(0))

@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {placeShield} from './shield.js';
 const V=([x,y,z])=>new T.Vector3(x,z,-y);
 const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});
 function label(str,color,width) {
@@ -10,9 +11,14 @@ function label(str,color,width) {
   const o=new T.Sprite(new T.SpriteMaterial({map,depthTest:false,depthWrite:false,toneMapped:false}));
   o.scale.set(width,width*82/384,1);o.renderOrder=10;return o;
 }
-export function makeSection(config,onSelect){
+export function makeSection(config,onSelect,shield){
   const scene=new T.Scene(),camera=new T.PerspectiveCamera(44,1,.1,300);
   scene.background=new T.Color(0x081522);
+  const machine=shield.clone(),head=machine.getObjectByName('Disc');
+  const machineParts=[];
+  machine.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=false;machineParts.push(o)}else if(o.isSprite)o.visible=false});
+  scene.add(machine);
+  const heading=label('TBM-01','#ffdb9b',7.9);heading.position.copy(V([0,115.5,6.6]));scene.add(heading);
   const pins=[],ray=new T.Raycaster(),target=V([0,86,3]);
   const shadow=new T.GridHelper(110,55,0x366873,0x203a47);shadow.position.copy(V([0,84,-6]));scene.add(shadow);
   function line(p,q,c,a,width=.025){
@@ -59,7 +65,8 @@ export function makeSection(config,onSelect){
   scene.add(tag,error);
   const waves=[1,2].map(i=>{const w=new T.Mesh(sphere,mat(i===1?0xffb257:0x60bbf1,.12));scene.add(w);return w});
   let angle=1.20,elev=.405,dist=69;
-  function render(renderer,t,ev,sel,offline,aspect,guided){
+  function render(renderer,t,ev,sel,offline,aspect,guided,s){
+    placeShield(machine,head,s);
     const passage=guided?T.MathUtils.smootherstep(t,65,67.7):1;
     const az=angle-(1-passage)*.9;
     const r=dist*Math.max(1,1.65/aspect)*(.77+.23*passage);
@@ -106,5 +113,5 @@ export function makeSection(config,onSelect){
   }
   return {render,rotate(dx,dy){angle-=dx*.007;elev=T.MathUtils.clamp(elev+dy*.005,-.12,1.36)},
     zoom(d){dist=T.MathUtils.clamp(dist+d*.032,28,106)},
-    pick(pt,click){ray.setFromCamera(pt,camera);const h=ray.intersectObjects(pins,false)[0];if(h&&click)onSelect(h.object.userData.st.id);return !!h}};
+    pick(pt,click){ray.setFromCamera(pt,camera);const h=ray.intersectObjects(pins,false)[0];if(h&&click)onSelect(h.object.userData.st.id);if(h)return true;const machineHit=ray.intersectObjects(machineParts,false)[0];if(machineHit&&click)onSelect('TBM-01');return !!machineHit}};
 }

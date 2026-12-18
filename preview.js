@@ -18,13 +18,13 @@ export async function createWorld(options) {
     const show=n=>{
       const url='./preview/'+n+'.png';
       if(photo.getAttribute('src')!==url)photo.src=url;
-      onStation([0,88.74,93.59,91.91,98.88][n]);
+      onStation([0,88.74,93.59,91.91,98.88,105.31,119.35][n]);
     };
     show(1);onProgress(1);
     return {update({time,cutaway,selected}){
       if(cutaway){show(4);return}
       if(selected)return;
-      show(time<11?1:time<19?3:time<29?2:time<38?4:time<54?1:time<61?2:4);
-    },home(){show(1)},focus(id){show(id.startsWith('AC')?3:id.startsWith('MS')?2:4)},stopFocus(){show(4)},resize(){}};
+      show(time<11?1:time<19?3:time<29?2:time<38?4:time<47?1:time<52?2:time<57.5?5:time<65?6:4);
+    },home(){show(1)},focus(id,view){show(id==='TBM-01'?(view==='rear'?5:6):id.startsWith('AC')?3:id.startsWith('MS')?2:4)},stopFocus(){show(4)},resize(){}};
   }
 }

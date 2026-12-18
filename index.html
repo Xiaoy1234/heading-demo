@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta name="robots" content="noindex, nofollow">
-<meta name="description" content="直墙半圆拱隧道的三维漫游、三分量微震监测与震源复核。全部数据为仿真。">
+<meta name="description" content="直墙半圆拱隧道的三维漫游、盾构机工况、三分量微震监测与震源复核。全部数据为仿真。">
 <link rel="preload" href="./preview/1.png" as="image">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -13,6 +13,7 @@
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <!-- Keep all modules local. Discover the model at the same time as the UI. -->
 <link rel="modulepreload" href="./app.js">
+<link rel="modulepreload" href="./shield-rig.js">
 <link rel="modulepreload" href="./remote.js">
 <link rel="modulepreload" href="./icons.js">
 <link rel="modulepreload" href="./plots.js">
@@ -32,8 +33,8 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
     link.href = './' + url
     document.head.append(link)
   }
-  for (const file of ['env/mine.glb','equip/modules.glb','equip/layout.json']) hint('assets/'+file,'fetch')
-  for (const name of ['world','probes','section','vendor/three.module','vendor/meshopt_decoder',
+  for (const file of ['env/mine.glb','equip/modules.glb','shield/tbm.glb','equip/layout.json']) hint('assets/'+file,'fetch')
+  for (const name of ['world','shield','probes','section','vendor/three.module','vendor/meshopt_decoder',
       'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js')
   for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
 }
@@ -100,6 +101,10 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   </aside>
   <button id="unfold" class="icon glass" aria-label="展开监测面板" title="展开监测面板" hidden><i data-i="panel"></i><span id="panelChip"></span></button>
   <div id="compactTools" class="glass" aria-label="场景快捷操作">
+    <button id="openShield" data-device="TBM-01"><span class="rotor"></span>盾构机</button>
+    <button data-shield-view="face">刀盘正面</button>
+    <button data-shield-view="rear">盾尾平台</button>
+    <button data-shield-exit>返回漫游</button>
     <button id="openDevices"><i data-i="devices"></i>设备</button>
     <button id="openEvents"><i data-i="signal"></i>事件 <span id="compactCount">0</span></button>
     <button id="openTools" aria-expanded="false" aria-controls="rail"><i data-i="layers"></i>工具</button>

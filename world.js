@@ -4,6 +4,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
 import {mountLabels} from './probes.js';
 import {mix} from './audio.js';
+import {installShield} from './shield.js';
 import {makeSection} from './section.js';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
@@ -13,22 +14,31 @@ const route=[
  [11,-.32,90.44,1.56, -1.61,93.49,1.68,58],
  [15,-.88,91.96,1.59, -2.25,92.61,1.56,49],
  [18,-1.03,92.64,1.58, -2.37,93.37,1.51,50],
- [22,-1.46,93.59,1.61, -2.42,94,1.485,51],
- [25,-1.54,93.89,1.50, -2.42,94,1.45,51],
+ [22,-1.90,93.73,1.545, -2.49,94,1.371,46],
+ [25,-1.963,93.93,1.515, -2.49,94,1.369,47],
  [29,-.74,93.56,1.63, -1.48,94.59,2.04,58],
- [33,-.17,92.57,1.82, .71,94,4.22,58],
- [36,.14,93.07,2.11, .69,94,4.46,47],
- [40,.51,94.91,1.77, .54,101.92,2.9,62],
- [45,.32,97.9,1.56, -.05,107.25,2.03,60],
- [49,.25,101.27,1.61, .29,108.83,1.93,61],
- [52,.51,103.34,1.6, 1.47,106.33,1.61,54],
- [56,1.38,105.51,1.66, 2.45,106,1.57,49],
- [59,1.38,105.98,1.54, 2.45,106.02,1.55,49],
- [63,.35,102.14,1.66, .23,106.35,1.93,63],
- [65,.07,100.81,1.55, .06,106.82,2.18,62],
+ [32,-.16,92.58,1.90, .71,94,4.36,50],
+ [35,.41,93.49,3.50, .7,94.08,4.32,35],
+ [36.5,.49,93.64,3.62, .7,94.08,4.32,35],
+ [40,.51,95.39,1.77, .54,101.92,2.9,62],
+ [44,.32,100.5,1.56, .17,110.51,2.18,60],
+ [47,.77,104.33,1.56, 2.02,106.35,1.55,54],
+ [49,1.824,105.56,1.64, 2.48,106,1.466,45],
+ [50.5,1.89,105.82,1.57, 2.48,106,1.463,46],
+ [53,.29,104.17,1.58, .39,110.28,1.95,62],
+ [55,.18,105.22,1.51, .09,111.02,1.95,59],
+ [57.5,-.16,106.52,1.47, .21,111.88,1.94,58],
+ [65,0,105.29,1.57,0,111.54,1.93,60],
  [90,.26,87.03,1.48, -.24,101.4,2.21,61]
 ];
+function faceCamera(offset=0,rise=.08,zoom=1){
+  return [V(offset,119.35+6.88*zoom,2.21+rise),V(.04,119.35,1.81),54];
+}
 function drive(t){
+  if(t>=57.5&&t<65){
+    const f=T.MathUtils.smootherstep(t,57.5,65);
+    return faceCamera(-1.65+f*2.68,.13+.48*Math.sin(f*PI),1.04-.10*f);
+  }
   let j=1;
   while(j<route.length-1&&route[j][0]<t)j++;
   const a=route[j-1],b=route[j],prev=route[Math.max(j-2,0)],next=route[Math.min(j+1,route.length-1)];
@@ -71,13 +81,13 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.16;
   // Stationary luminaires and instruments use the BVH contact and shadow atlas.
   const camera=new T.PerspectiveCamera(53,1,.035,155),scene=new T.Scene();
-  scene.background=new T.Color(0x0d1e2b);scene.fog=new T.FogExp2(0x0d1e2b,.047);
+  scene.background=new T.Color(0x0d1e2b);scene.fog=new T.FogExp2(0x0d1e2b,.028);
   const manager=new T.LoadingManager(),loader=new GLTFLoader(manager).setMeshoptDecoder(MeshoptDecoder);
-  const load=(path,i)=>loader.loadAsync(path,e=>{progress[i]=e.loaded/(e.total||100000000);onProgress(.06+progress[0]*.52+progress[1]*.21)});
-  const progress=[0,0],tloader=new T.TextureLoader();
+  const load=(path,i)=>loader.loadAsync(path,e=>{progress[i]=e.loaded/(e.total||100000000);onProgress(.06+progress[0]*.33+progress[1]*.16+progress[2]*.21)});
+  const progress=[0,0,0],tloader=new T.TextureLoader();
   const map=(s,srgb)=>tloader.loadAsync('./assets/env/'+s+'.png').then(t=>{t.channel=1;t.flipY=false;if(srgb)t.colorSpace=T.SRGBColorSpace;return t}).catch(()=>null);
-  const [env,mods,units,indirect,occlusion]=await Promise.all([load('./assets/env/mine.glb',0),load('./assets/equip/modules.glb',1),
-    fetch('./assets/equip/layout.json').then(r=>r.json()),map('indirect',true),map('ao',false)]);
+  const [env,mods,units,indirect,occlusion,tbm]=await Promise.all([load('./assets/env/mine.glb',0),load('./assets/equip/modules.glb',1),
+    fetch('./assets/equip/layout.json').then(r=>r.json()),map('indirect',true),map('ao',false),load('./assets/shield/tbm.glb',2)]);
   onProgress(.82);
   const mats=new Map(),water=[];
   env.scene.traverse(o=>{
@@ -114,7 +124,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const obj=src.clone();
     obj.traverse(m=>{
       if(m.isMesh){
-        m.castShadow=m.receiveShadow=true;
+        m.castShadow=false;m.receiveShadow=true;
         if(m.material.map)m.material.map.anisotropy=4;
         
       }
@@ -123,6 +133,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   }
   const leds=new Map();
   for(const u of units){
+    if(u.key==='Lamp'&&u.p[1]>=111)continue;
     const o=part(u.key),[x,s,h]=u.p;
     o.position.copy(V(x,s,h));o.rotation.set(0,u.yaw,-(u.pitch||0),'YXZ');scene.add(o);
     items.push({o,key:u.key,s});
@@ -133,15 +144,20 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     if(u.key==='Lamp'){
       glow(o,V(0,0,-.386),0xc4e3ff,1.84,1.04,.29);
     }
-    if(u.key==='Pickup'){
+    if(u.key.startsWith('Pickup')){
       o.traverse(n=>{
+        if(n.isMesh&&n.material.name==='polymer'){
+          n.material=n.material.clone();n.material.color.multiplyScalar(.83)
+        }
+        if(n.isMesh&&n.material.name==='lemon'){
+          n.material=n.material.clone();n.material.color.setRGB(.50,.87,.012)
+        }
         if(n.isMesh&&n.material.name==='pulse'){
           n.material=n.material.clone();
           leds.set(u.id,n.material);
         }
       });
-      const w=screen(o,.312,.065,.081,0,.273);w(u.id,'3C');
-      screens.push({id:u.id,w});
+      screens.push({id:u.id});
     }
     if(u.key==='Station')screens.push({id:u.id,w:screen(o,.543,.203,.394,0,.077)});
     if(['Gas','Wind','Roof','Dust'].includes(u.key))screens.push({id:u.id,w:screen(o,.256,.096,.118,0,.034)});
@@ -154,13 +170,14 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   for(let i=0;i<10;i++)lights.push(point(0xdceaff,23,10.8));
   const torch=new T.SpotLight(0xfff4df,13,14,PI*.199,.77,1.65);
   scene.add(torch,torch.target);
+  const machine=installShield({T,scene,renderer,model:tbm.scene,click,V,glow,mobile});
   const labels=mountLabels(targets,onSelect);
   // A single reflected view shared by the wet floor. Geometry occludes the reflection everywhere outside puddles.
   const mirror=new Reflector(new T.PlaneGeometry(5.4,119.9),{color:0x98aab3,textureWidth:600,textureHeight:336,clipBias:.00005,multisample:0});
   mirror.material.transparent=true;mirror.material.opacity=.63;mirror.renderOrder=1;
   mirror.position.copy(V(0,60,-.011));mirror.rotation.x=-PI/2;
   if(!mobile)scene.add(mirror);
-  const section=makeSection(config,onSelect);
+  const section=makeSection(config,onSelect,tbm.scene);
   onProgress(.94);
   let width=0,height=0,scale=1;
   function resize(){
@@ -172,6 +189,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   }
   resize();
   let state={},yaw=0,pitch=0,walking=new T.Vector3(),drag=null,focus=null,manual=false;
+  let orbit=null;
   const keys=new Set(),ray=new T.Raycaster(),pointer=new T.Vector2();
   function lookAt(p,q,fov){
     camera.position.copy(p);camera.lookAt(q);camera.fov=fov;camera.updateProjectionMatrix();
@@ -179,6 +197,8 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   lookAt(...drive(0));
   const enter=()=>{
     if(!manual||focus){
+      if(-camera.position.z>119){lookAt(...drive(55));orbit=null}
+      
       const e=new T.Euler().setFromQuaternion(camera.quaternion,'YXZ');
       yaw=e.y;pitch=e.x;
       walking.copy(camera.position);focus=null;manual=true;
@@ -189,14 +209,14 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const q=walking.clone();
     q.x+=Math.cos(yaw)*dx-Math.sin(yaw)*ds;
     q.z-=Math.sin(yaw)*dx+Math.cos(yaw)*ds;
-    q.x=clamp(q.x,-1.82,1.95);q.z=clamp(q.z,-118.5,-1.2);
+    q.x=clamp(q.x,-1.82,1.95);q.z=clamp(q.z,-109.92,-1.2);
     walking.copy(q);
   }
   function pick(e,select=false) {
     const b=canvas.getBoundingClientRect();
     pointer.set((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2);
     if(state.cutaway)return section.pick(pointer,select);
-    ray.setFromCamera(pointer,camera);ray.far=18;
+    ray.setFromCamera(pointer,camera);ray.far=32;
     const hit=ray.intersectObjects(click.filter(o=>o.parent.visible),false)[0];
     if(hit&&select)onSelect(hit.object.userData.uid);
     return !!hit;
@@ -211,6 +231,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     if(drag.sum<4)return;
     canvas.style.cursor='grabbing';
     if(state.cutaway){section.rotate(x,y);return}
+    if(orbit){orbit[0]=clamp(orbit[0]+x*.008,-1.94,1.94);orbit[1]=clamp(orbit[1]+y*.006,-1.43,1.61);return}
     enter();yaw-=x*.0044;pitch=clamp(pitch-y*.004,-1.38,1.38);
   });
   canvas.addEventListener('pointerup',e=>{
@@ -219,11 +240,13 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   canvas.addEventListener('pointercancel',()=>drag=null);
   canvas.addEventListener('wheel',e=>{
     e.preventDefault();if(state.cutaway){section.zoom(e.deltaY);return}
+    if(orbit){orbit[2]=clamp(orbit[2]+e.deltaY*.00066,.42,1.16);return}
     enter();move(0,clamp(-e.deltaY*.009,-1.2,1.2));
   },{passive:false});
   addEventListener('keydown',e=>{
     if(e.target.closest('input,textarea,select,[contenteditable=true],#wave')||state.cutaway||e.ctrlKey||e.metaKey||e.altKey)return;
     if(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+      if(orbit){e.preventDefault();return}
       enter();keys.add(e.code);e.preventDefault();
     }
     if(e.code.startsWith('Shift'))keys.add('shift');
@@ -238,10 +261,11 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const dt=clamp(q.dt||1/60,.001,.075);
     resize();
     if(cutaway){
-      labels.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided);
+      labels.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s);
       mix(t,s,94,0,playing,event);return;
     }
-    if(tour){manual=false;focus=null;lookAt(...drive(t))}
+    if(tour){manual=false;focus=null;orbit=null;lookAt(...drive(t))}
+    else if(orbit)lookAt(...faceCamera(...orbit))
     else if(focus){
       const k=1-Math.exp(-dt*6.8);
       const [p,target,fov]=focus;
@@ -257,13 +281,15 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     }
 
     const station=-camera.position.z;
-    if(Math.abs(lastReport-station)>.06){onStation(station);lastReport=station}
+    const front=station>=119.9;
+    machine.update(s,station,front);
+    if(Math.abs(lastReport-station)>.06){onStation(front?119.35+(s.advanceMm||0)/1000:station);lastReport=station}
     for(const {o,s:y} of items)o.visible=Math.abs(station-y)<43;
     const first=clamp(Math.floor(station/6)-4,0,10);
     lights.forEach((l,i)=>{
       const y=3+6*(first+i);
       l.position.copy(V(0,y,4.04));
-      l.intensity=23*(1-T.MathUtils.smootherstep(Math.abs(station-y),20,27));
+      l.intensity=(y>=111?0:y>=99?12.5:19.5)*(1-T.MathUtils.smootherstep(Math.abs(station-y),20,27));
     });
     torch.position.copy(camera.position);camera.getWorldDirection(fwd);torch.target.position.copy(camera.position).add(fwd);
     const distanceToWall=Math.max(.3,Math.min(2.56-Math.abs(camera.position.x),4.60-camera.position.y));
@@ -274,9 +300,8 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
         const offline=s.offline?.includes(id);
         if(id.startsWith('AC'))w(id+'  /  24 bit',id==='AC-01'&&s.offline?.length?'06 / 09':'09 / 09');
         else if(id.startsWith('MS')){
-          w(id,offline?'LOSS':'3C',offline);
           const m=leds.get(id);
-          if(m){m.color.set(offline?0xff6d28:0x26ffc8);m.emissive.copy(m.color);m.emissiveIntensity=offline?.5:1.35}
+          if(m){m.color.set(offline?0xff6d28:0x26ffc8);m.emissive.copy(m.color);m.emissiveIntensity=offline?.29:.52}
         }
         else if(id.startsWith('CH4'))w('CH4',(s.ch4||0).toFixed(2)+' %');
         else if(id.startsWith('DUST'))w('PM',(s.dust||0).toFixed(1)+' mg/m³');
@@ -285,22 +310,32 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
       }
     }
     camera.zoom=clamp(camera.aspect/.99,.62,1);camera.updateProjectionMatrix();
-    camera.updateMatrixWorld();labels.update(camera,q,width,height);mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
+    camera.updateMatrixWorld();if(front)labels.hide();else labels.update(camera,q,width,height);mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
     renderer.render(scene,camera);
   }
   function fly(p,q,fov=48){
-    manual=false;keys.clear();
-    if(Math.abs(p.z-camera.position.z)>10||matchMedia('(prefers-reduced-motion: reduce)').matches){
+    const rearward=camera.position.z<-119;
+    manual=false;orbit=null;keys.clear();
+    if(rearward||Math.abs(p.z-camera.position.z)>10||matchMedia('(prefers-reduced-motion: reduce)').matches){
       lookAt(p,q,fov);focus=null;
     }else focus=[p,q,fov];
   }
   function home(){fly(...drive(0))}
-  function look(id){
+  function look(id,view='face'){
+    if(id==='TBM-01'){
+      if(view==='rear'){fly(V(-.19,104.9,1.57),V(.06,111.34,1.54),60);return}
+      keys.clear();manual=false;focus=null;orbit=[-.58,.23,1.03];lookAt(...faceCamera(...orbit));return
+    }
     const o=targets.get(id);if(!o)return;
     const x=o.position.x,s=-o.position.z,z=o.position.y,sign=Math.sign(x);
-    const top=id.startsWith('MS')&&z>3;
-    const pos=top?V(.20,s-.64,2.62):V(x-sign*(id.startsWith('AC')?1.94:1.18),s+.36*sign,z>2.5?2.05:1.61);
-    fly(pos,V(x-sign*.14,s,z+.045),top?34:id.startsWith('AC')?47:49);
+    const top=z>3;
+    if(id.startsWith('MS')){
+      if(top)fly(V(.43,s-.49,3.53),V(.7,s+.08,4.32),35);
+      else fly(V(x-sign*.677,s+.235*sign,z+.098),V(x-sign*.102,s,z-.078),46);
+      return
+    }
+    const pos=V(x-sign*(id.startsWith('AC')?1.94:1.18),s+.36*sign,z>2.5?2.05:1.61);
+    fly(pos,V(x-sign*.14,s,z+.045),id.startsWith('AC')?47:49);
   }
   await renderer.compileAsync(scene,camera);
   onProgress(1);
