@@ -1,6 +1,12 @@
 // The shield advances towards increasing Y (negative Z in Three). Its disc is a
 // separate rigid body. Sampled totals are authoritative, even after reverse seeks.
 export const FACE=119.35
+// Contact crest of the middle roller on spoke 0 in art/shield/build.py.
+// Apply the same rigid motion as the rendered disc, including sub-frame seeks.
+export function cutterPoint(sample){
+  const a=-sample.turns*2*Math.PI, c=Math.cos(a), s=Math.sin(a)
+  return [1.126*c+.031*s,FACE+.268+sample.advanceMm/1000,2.21+1.126*s-.031*c]
+}
 export function placeShield(model,disc,sample){
   model.position.set(0,2.21,-FACE-(sample.advanceMm||0)/1000)
   disc.rotation.z=-(sample.turns||0)*Math.PI*2

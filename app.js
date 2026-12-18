@@ -1,9 +1,9 @@
-import {initConsole} from './console.js?v=466a9380f3'
-import {drawFrequency} from './frequency.js?v=466a9380f3'
-import {addShield,sampleShield} from './shield-rig.js?v=466a9380f3'
-import {icon,setupIcons} from './icons.js?v=466a9380f3'
-import {fmt,stream,spark,empty} from './plots.js?v=466a9380f3'
-import {createReview} from './review.js?v=466a9380f3'
+import {initConsole} from './console.js?v=3eb7bfd17b'
+import {drawFrequency} from './frequency.js?v=3eb7bfd17b'
+import {addShield,sampleShield} from './shield-rig.js?v=3eb7bfd17b'
+import {icon,setupIcons} from './icons.js?v=3eb7bfd17b'
+import {fmt,stream,spark,empty} from './plots.js?v=3eb7bfd17b'
+import {createReview} from './review.js?v=3eb7bfd17b'
 
 const $=id=>document.getElementById(id)
 const all=selector=>document.querySelectorAll(selector)
@@ -14,6 +14,9 @@ const kp=s=>`K${Math.floor(s/1000)}+${fmt(s%1000,1).padStart(5,'0')}`
 const split=(k,v)=>`<div class="dataSplit"><span>${k}</span><b>${v}</b></div>`
 let phases
 const url=new URLSearchParams(location.search)
+const driving=document.documentElement.dataset.scenario==='drive'
+const when=e=>e.driveTime??e.t
+const sourceOf=e=>e?.drive??e?.wall
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
 const compact=matchMedia('(max-width: 900px), (max-height: 530px), (max-width:1080px) and (pointer:coarse), (orientation:portrait) and (max-width:1200px)')
 function updateLayout(){
@@ -50,7 +53,7 @@ const chartSpan=1
 setupIcons()
 $('retry').onclick=()=>location.reload()
 
-import {api} from './remote.js?v=466a9380f3'
+import {api} from './remote.js?v=3eb7bfd17b'
 function notice(message){
   clearTimeout(noticeTimer)
   $('notice').textContent=message; $('notice').hidden=false
@@ -74,7 +77,7 @@ function panelChip(){
 function updateMotion(){
   let label=state.cutaway?'震源剖视':state.selected?'设备特写':state.tour?'自动巡游':'自由漫游'
   if(!state.cutaway){
-    if(state.selected==='wall'||(state.tour&&((state.time>=38.6&&state.time<42.1)||(state.time>=52&&state.time<54.2))))label='壁面震源'
+    if(state.selected==='wall'||(state.tour&&((state.time>=(driving?37.8:38.6)&&state.time<42.1)||(state.time>=52&&state.time<54.2))))label=driving?'刀盘震源':'壁面震源'
     else if(state.selected===shieldID)label=state.shieldView==='rear'?'盾尾平台':'刀盘观察位'
     else if(state.tour&&state.time>=53&&state.time<65)label=state.time<57.5?'盾尾平台':'刀盘观察位'
   }
@@ -88,8 +91,9 @@ function syncShield(){
 function syncButtons(){
   iconButton('play',state.playing?'pause':'play',state.playing?'暂停  空格':'播放  空格')
   syncShield()
-  $('waveLegend').hidden=!state.cutaway||!state.event?.wall
-  $('wallQuick').hidden=!state.cutaway||!state.event?.wall||!world?.hasWall
+  $('waveLegend').hidden=!state.cutaway||!sourceOf(state.event)
+  $('wallQuick').hidden=!state.cutaway||!sourceOf(state.event)||!world?.hasWall
+  $('trackDrive').hidden=!driving||!world?.hasWall||state.cutaway||!!state.selected
   $('backSection').hidden=state.selected!=='wall'
   document.body.classList.toggle('wallFocus',state.selected==='wall')
   panelChip()
@@ -107,7 +111,7 @@ function syncButtons(){
   $('restore').hidden=!state.clean
   $('analysis').hidden=state.mode!=='analysis'
 }
-function byTime(t){return events.findLast(e=>e.t<=t)}
+function byTime(t){return events.findLast(e=>when(e)<=t)}
 function defaultEvent(){return state.event||byTime(state.time)||events[1]||events[0]}
 function currentSample(){return samples[clamp(Math.floor(state.time*10+1e-5),0,samples.length-1)]}
 function closeDrawer(){
@@ -155,7 +159,7 @@ function mode(name,automatic=false){
     const event=defaultEvent()
     if(!event){notice('记录中暂无微震事件');return}
     state.event=event
-    if(!automatic&&event.t>state.time){state.time=event.t+.12;state.playing=false}
+    if(!automatic&&when(event)>state.time){state.time=event.t+.12;state.playing=false}
     if(name==='analysis'&&!automatic)state.playing=false
   } else {state.eventLock=false;state.event=byTime(state.time)||null}
   state.cutaway=name!=='tour'
@@ -177,14 +181,19 @@ function choose(id,view='analysis'){
   state.event=e; state.playing=false
   mode(view)
 }
-function inspectWall(event=state.event){
-  if(!event?.wall||!world.hasWall){notice('壁面特写需要三维场景');return}
-  const t=event.t+.12
+function inspectSource(event=state.event){
+  if(!sourceOf(event)||!world.hasWall){notice('震源特写需要三维场景');return}
+  const t=event.driveTime??(event.t+.12)
   if(state.cutaway||state.selected)mode('tour')
   state.time=t;state.event=event;state.eventLock=true
+  state.sample=sampleShield(samples,t)
   state.playing=false;state.tour=false;state.guided=false;state.selected='wall'
-  world.focus('wall',event.wall)
+  world.focus('wall',sourceOf(event))
   closeDrawer();showPanel(!compact.matches);step=-1
+}
+function trackDrive(event){
+  inspectSource(event)
+  state.playing=true;state.eventLock=false;syncButtons()
 }
 function focus(id){
   state.guided=false;state.tour=false
@@ -224,7 +233,7 @@ function seek(t){
   state.event=byTime(state.time)||null
   if(state.tour&&!state.cutaway)stationChange(tourReceiver(state.time))
   if(state.selected==='wall'){
-    if(state.event)world.focus('wall',state.event.wall)
+    if(state.event)world.focus('wall',sourceOf(state.event))
     else {state.tour=true;mode('tour')}
   }
   if(state.cutaway&&!state.event)mode('tour')
@@ -247,7 +256,7 @@ function closeTop(){
   else if(state.cutaway)mode('tour')
 }
 function eventsHTML(){
-  return events.map(e=>`<button class="evRow ${state.event?.id===e.id?'active':''}" data-event="${e.id}"><b>${e.id}</b><span>${clock(e.t)}</span><span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span>${icon('next')}</button>`).join('')
+  return events.map(e=>`<button class="evRow ${state.event?.id===e.id?'active':''}" data-event="${e.id}"><b>${e.id}</b><span>${clock(when(e))}</span><span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span>${icon('next')}</button>`).join('')
 }
 function deviceName(id){
   if(id===shieldID)return '盾构机'
@@ -264,7 +273,8 @@ function toggleDrawer(kind){
     title='操作指南'
     const tips=compact.matches?[['转动视角','单指拖动'],['放大或缩小','双指张开、捏合或点 ＋ / −'],['平移画面','放大后双指同向拖动'],['恢复缩放','点右侧倍率'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','展开波形后点选进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
-    <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看剖视，选“壁面特写”查看激发点。定位偏差为反演位置与壁面参考点的三维距离。进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
+    <p>${driving?'随掘记录以刀盘滚刀破岩为震源。点“跟随刀盘”查看移动的接触点。剖视固定在冲击瞬间，金色为激发点，紫色为独立反演结果。检波器位于刀盘后方，里程方向的定位误差可能较大。':'壁面记录以左右直墙上的固定激发点为震源。点“壁面特写”可查看激发位置。'} 顶部切换震源会载入另一套记录并清空临时改拾。</p>
+    <p>点击事件查看剖视。定位偏差为反演位置与激发点的三维距离。在信号分析里可拖动 P 波初至、剔除通道并重新定位。</p>
     <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
   } else if(kind==='events'){
     title='事件目录'
@@ -339,14 +349,15 @@ function buildPanel(){
     const e=state.event
     if(!e)return
     const p=e.pos
-    const [x,y,h]=e.wall
-    const delta=p?Math.hypot(...p.map((v,i)=>v-e.wall[i])):null
-    const ref=`<div id="wallRef" data-wall="${e.wall.join(',')}">
-      <div><b>${icon('target')}${x>0?'右':'左'}壁震源</b>
-      ${world.hasWall&&state.cutaway?`<button id="wallView" data-wall-view>壁面特写 ${icon('next')}</button>`:''}</div>
-      <span>${kp(y)}　离地 ${fmt(h,2)} m</span>
+    const point=sourceOf(e),[x,y,h]=point
+    const delta=p?Math.hypot(...p.map((v,i)=>v-point[i])):null
+    const ref=`<div id="wallRef" data-${driving?'drive':'wall'}="${point.join(',')}">
+      <div><b>${icon('target')}${driving?'刀盘震源':(x>0?'右':'左')+'壁震源'}</b>
+      ${world.hasWall&&state.cutaway?`<button id="wallView" data-wall-view>${driving?'刀盘特写':'壁面特写'} ${icon('next')}</button>`:''}</div>
+      <span>${driving?'K0+'+fmt(y,3):kp(y)}　离地 ${fmt(h,2)} m</span>
+      ${driving?`<small>激发时推进 ${fmt(sampleShield(samples,e.driveTime).advanceMm,2)} mm · 阵列外</small>`:''}
     </div>`
-    panelContent('震源定位',`<div class="details"><div class="dataSplit"><strong>${e.id}</strong>${clock(e.t)}<span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span></div>
+    panelContent('震源定位',`<div class="details"><div class="dataSplit"><strong>${e.id}</strong>${clock(when(e))}<span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span></div>
       ${ref}
       <div class="wallFit"><b>反演位置</b><span>${p?'偏差 '+fmt(delta,2)+' m':'未定位'}</span></div>
       ${p?split('横向 X',fmt(p[0],2)+' m')+split('里程 Y',fmt(p[1],2)+' m')+split('高程 Z',fmt(p[2],2)+' m'):''}
@@ -451,6 +462,25 @@ function telemetry(frame,sample){
 }
 
 function setupUI(){
+  const selector=$('scenario')
+  selector.value=driving?'drive':'wall'
+  selector.onchange=()=>{
+    const next=new URL(location.href)
+    next.searchParams.set('scenario',selector.value)
+    next.searchParams.delete('play')
+    const detail=state.selected==='wall'
+    next.searchParams.set('mode',detail?selector.value:state.mode)
+    next.searchParams.set('t',detail?when(state.event):state.time.toFixed(2))
+    if(state.playing&&!detail)next.searchParams.delete('pause')
+    else next.searchParams.set('pause','1')
+    location.assign(next.href)
+  }
+  addEventListener('pageshow',()=>selector.value=driving?'drive':'wall')
+  if(driving){
+    $('sourceViewLabel').textContent='刀盘特写'
+    $('waveWindow').textContent='36 ms · 慢放 60 倍'
+    $('trackDrive').onclick=()=>trackDrive(state.time>=events.at(-1).driveTime?events[0]:state.event||events[0])
+  }
   desk=initConsole({overview,reading,events,clock,openLog:()=>toggleDrawer('events'),onStation:id=>{
     stationChange(id);state.guided=false
   }})
@@ -477,7 +507,7 @@ function setupUI(){
     const width=((phases[i+1]?.[0]??config.duration)-t)*100/config.duration
     return `<button data-phase="${t}" data-short="${i===0||i===2?name.slice(0,2):name.slice(-2)}" style="width:${width}%" title="${clock(t)}　${name}">${name}</button>`
   }).join('')
-  $('marks').innerHTML=events.map(e=>`<i style="left:${e.t/config.duration*100}%"></i>`).join('')
+  $('marks').innerHTML=events.map(e=>`<i style="left:${when(e)/config.duration*100}%"></i>`).join('')
   $('phases').onclick=e=>{
     const b=e.target.closest('button')
     if(b)seek(+b.dataset.phase)
@@ -564,7 +594,7 @@ function setupUI(){
     const btn=e.target.closest('button')
     if(!btn)return
     const d=btn.dataset
-    if('wallView' in d)inspectWall()
+    if('wallView' in d)inspectSource()
     else if(d.shieldView)switchShield(d.shieldView)
     else if('shieldExit' in d)stopFocus()
     else if(d.device)focus(d.device)
@@ -593,7 +623,10 @@ function setupUI(){
 
 function drawStream(){
   if(compact.matches&&!document.body.classList.contains('scopeOpen'))return
-  const id=state.station, end=state.time
+  // At an exact activation the signal has yet to reach the array. Preview
+  // the following 180 ms in the paused contact view and mark the emission.
+  const shot=state.selected==='wall'&&!state.playing&&state.event?.driveTime===state.time
+  const id=state.station, end=state.time+(shot?.18:0)
   const spectrum=record=>{
     if(!compact.matches)drawFrequency($('miniFFT'),$('freqReadout'),record,end)
   }
@@ -603,7 +636,7 @@ function drawStream(){
   }
   const d=streamRecord, valid=d?.id===id&&d.start<=Math.max(0,end-chartSpan)&&d.end>=end
   spectrum(valid?d:null)
-  if(valid)stream($('stream'),d,end,chartSpan)
+  if(valid)stream($('stream'),d,end,chartSpan,shot)
   else empty($('stream'),'正在读取波形…')
   if(!valid||d.end<Math.min(config.duration,end+.6)){
     if(streamPending||performance.now()<streamRetry)return
@@ -624,15 +657,15 @@ function readouts(){
     telemetry(frame,sample)
     const i=phases.findLastIndex(([start])=>start<=t)
     all('[data-phase]').forEach((b,j)=>b.classList.toggle('active',i===j))
-    const count=events.filter(e=>e.t<=t).length
+    const count=events.filter(e=>when(e)<=t).length
     if(count!==shownCount){
       const e=events[count-1]
       $('eventCount').textContent=count
       $('compactCount').textContent=count
-      $('latest').innerHTML=e?`<button data-event="${e.id}" title="查看最近事件"> <b>${e.id}</b> ${clock(e.t)} <span class="grade">${e.quality}</span></button>`:'暂无触发事件'
+      $('latest').innerHTML=e?`<button data-event="${e.id}" title="查看最近事件"> <b>${e.id}</b> ${clock(when(e))} <span class="grade">${e.quality}</span></button>`:'暂无触发事件'
       shownCount=count
     }
-    $('alert').hidden=state.mode!=='tour'||!events[1]||t<events[1].t||t>=59||state.selected!==null
+    $('alert').hidden=state.mode!=='tour'||!events[1]||t<when(events[1])||t>=59||driving||state.selected!==null
   }
   $('scrub').value=t
   $('bar').style.setProperty('--t',t*100/config.duration+'%')
@@ -651,7 +684,7 @@ function frame(now){
       state.event=next
       panelChip()
       if(state.selected==='wall'&&next){
-        world.focus('wall',next.wall)
+        if(!driving)world.focus('wall',next.wall)
         if(!$('panel').hidden)buildPanel()
       }
       if(state.mode==='cutaway')buildPanel()
@@ -681,15 +714,17 @@ function frame(now){
 }
 
 function worldState(dt){
-  return {...state,dt,selected:state.cutaway?state.station:state.selected}
+  const atShot=state.cutaway&&state.event?.drive?sampleShield(samples,state.event.driveTime):null
+  return {...state,driving,atShot,dt,selected:state.cutaway?state.station:state.selected}
 }
 
 async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
-    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=466a9380f3'),import('./audio.js?v=466a9380f3')
+    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=3eb7bfd17b'),import('./audio.js?v=3eb7bfd17b')
   ])
   config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
-  phases=config.timeline.map(({t,state})=>[t,state])
+  if(events.some(e=>!(driving?e.drive:e.wall)))throw Error('震源与波形记录版本不匹配，请刷新')
+  phases=config.timeline.map(({t,state},i)=>[t,driving?['启动掘进','台阵巡检','随掘监测','密集破岩','单站离线'][i]:state])
   state.time=clamp(Number(url.get('t'))||0,0,config.duration)
   state.sample=sampleShield(samples,state.time)
   state.event=byTime(state.time)||null
@@ -707,7 +742,7 @@ async function bootstrap(){
     canvas:$('world'),config,
     onSelect:id=>{
       if(!ready)return
-      if(id==='wall'){inspectWall();return}
+      if(id==='wall'){inspectSource();return}
       if(state.cutaway&&id?.startsWith('MS')){
         stationChange(id);state.guided=false
         notice('已切换至 '+id+' 三分量波形')
@@ -721,7 +756,11 @@ async function bootstrap(){
   $('load').style.width='100%'
   showPanel(!compact.matches)
   const initial=url.get('mode')
-  if(initial==='wall'&&world.hasWall)inspectWall(events.findLast(e=>e.wallTime<=state.time)||defaultEvent())
+  if((initial==='wall'||initial==='drive')&&world.hasWall){
+    const event=events.findLast(e=>(e.driveTime??e.wallTime)<=state.time)||defaultEvent()
+    if(driving&&url.get('play')==='1'&&url.get('pause')!=='1'&&!reduce)trackDrive(event)
+    else inspectSource(event)
+  }
   else if(initial==='shield')focus(shieldID)
   else if(initial==='clean')clean(true)
   else if(initial==='analysis'||initial==='cutaway')mode(initial)

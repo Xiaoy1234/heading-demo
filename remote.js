@@ -15,7 +15,8 @@ function numeric(v) {
 }
 
 async function load(file, binary = false) {
-  const url = new URL('./data/' + file, import.meta.url)
+  const root = globalThis.document?.documentElement.dataset.scenario === 'wall' ? './data/wall/' : './data/'
+  const url = new URL(root + file, import.meta.url)
   // Waveforms, telemetry and catalogue must always be from the same build.
   url.search = new URL(import.meta.url).search
   const response = await fetch(url)
@@ -354,20 +355,30 @@ function solve(stations, picks, vp, fs) {
   let m = coarseFit(xyz,rel,scale), fit = evaluate(m), damping = .01
   let converged = false
   for (let it = 0; it < 120; it++) {
-    const gradientNorm = Math.hypot(...fit.gradient)
+    // At a bound, freeze only directions whose negative gradient points out
+    // of the box. Solve for the remaining coordinates and origin together.
+    // Rebuild this active set every iteration so a bound can be released.
+    const gradient = fit.gradient.slice(), curvature = fit.curvature.map(row => row.slice())
+    for (let j = 0; j < 3; j++) {
+      if ((m[j] === lo[j] && gradient[j] >= 0) || (m[j] === hi[j] && gradient[j] <= 0)) {
+        gradient[j] = 0
+        for (let k = 0; k < 4; k++) curvature[j][k] = curvature[k][j] = Number(j === k)
+      }
+    }
+    const gradientNorm = Math.hypot(...gradient)
     if (gradientNorm < 1e-7) { converged = true; break }
     // At floating-point precision the objective can stop decreasing a step
     // before the gradient threshold. Require a sub-micrometre Newton correction
     // using the undamped Hessian, independent of the current damping factor.
     if (gradientNorm < 1e-6) {
-      const h = inverse(fit.curvature)
-      if (h && Math.hypot(...h.map(row => row.reduce((v,a,j) => v+a*fit.gradient[j],0))) < 1e-6) {
+      const h = inverse(curvature)
+      if (h && Math.hypot(...h.map(row => row.reduce((v,a,j) => v+a*gradient[j],0))) < 1e-6) {
         converged = true; break
       }
     }
-    const mat = inverse(fit.curvature, damping)
+    const mat = inverse(curvature, damping)
     if (!mat) { damping *= 8; continue }
-    const delta = mat.map(row => -row.reduce((s,v,j) => s + v*fit.gradient[j], 0))
+    const delta = mat.map(row => -row.reduce((s,v,j) => s + v*gradient[j], 0))
     const proposal = m.map((v,j) => j === 3 ? v+delta[j] : clamp(v+delta[j],lo[j],hi[j]))
     const next = evaluate(proposal)
     if (next.cost < fit.cost) {

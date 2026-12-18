@@ -367,3 +367,32 @@
   #zoomReset::before,#zoomReset::after {inset:8px auto 8px 0;width:1px;height:auto}
   #zoomReset::after {left:auto;right:0}
 }
+
+.compact .brand {display:flex}
+.compact .brand .scenario {margin-left:0}
+.compact #scenario {height:34px;color:#8af4e5;font-size:12px;padding-left:.6em;padding-right:1.95em}
+.compact #trackDrive {top:50px;left:0;right:auto;min-height:42px;font-size:13px}
+.compact.toolsOpen #trackDrive,
+.compact main:has(#drawer:not([hidden]),#panel:not([hidden])) #trackDrive,
+.compact.scopeOpen #trackDrive {display:none}
+@media(max-width:375px){
+  .compact .brand {gap:5px}
+  .compact .brand h1 {font-size:14px}
+  .compact .brand img {height:21px}
+  .compact #scenario {font-size:11px}
+}
+@media(max-width:339px){
+  .compact .brand img {display:none}
+}
+@media(max-height:530px) and (orientation:landscape){
+  .compact .brand h1,.compact .brand img {display:none}
+  .compact #trackDrive {min-height:38px;top:0;left:66px}
+  .compact .brand #scenario {height:32px}
+}
+
+@media (max-height:600px) and (orientation:portrait){
+  .compact.scopeOpen #wallQuick {display:none!important}
+}
+@media (max-width:350px) {
+  .compact #waveLegend {padding-inline:6px;font-size:10px}
+}

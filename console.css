@@ -217,7 +217,7 @@ body.wide {
 @media (max-width:1179px) {
   body.wide {--aside:225px;--pad:11px}
   .wide #rail .icon {width:2.86rem}
-  .wide #rail button span,.wide #waveLegend span:not(:first-child):not(.sColor) {display:none}
+  .wide #rail button span,.wide #waveLegend>span:not(:first-child) {display:none}
   .wide .ambientMeters .meter {grid-template-columns:5.35em minmax(0,1fr) 2.9em 2.65em}
   .wide .ambientMeters .meter>span {font-size:.89rem;gap:.38em}
   .wide .ambientMeters .meter b {font-size:1.15rem}
@@ -310,4 +310,33 @@ body.wallFocus main .loc:first-child {display:none}
 }
 @media (max-height:465px) {
   .compact.scopeOpen #wallQuick,.compact.scopeOpen #backSection {display:none!important}
+}
+
+/* The acquisition source is independent of the three viewing modes. */
+header .scenario {margin-left:.2em}
+header #scenario {
+  color:#8af4e5;min-height:32px;background:#163a45;border:1px solid #65dac748;
+  font-size:max(12px,.95rem);font-weight:550;cursor:pointer;letter-spacing:.02em;
+}
+header #scenario:focus-visible {outline:2px solid var(--accent)}
+header #scenario option {background:var(--bg);color:var(--fg)}
+header .scenario .ico {color:var(--accent)}
+#trackDrive {
+  position:absolute;top:0;right:calc(var(--aside) + var(--break));height:2.73rem;
+  padding:0 1em;gap:.55em;font-weight:550;font-size:.97rem;border-color:#eeb25770;
+  border-radius:9px;white-space:nowrap;background:#201d1af0;color:#ffdc99;
+}
+#trackDrive:hover {background:#422f18}
+#trackDrive .ico {color:var(--amber)}
+.wide.spacious #trackDrive {right:0}
+#wallRef small {display:block;font:400 .96em var(--num);color:#d7c2a5;margin-top:.3em}
+@media(max-width:1150px){
+  .wide .brand {gap:.45rem}
+  .wide .brand h1 {font-size:16px;letter-spacing:.025em}
+  .wide nav button {padding-inline:1em}
+  .wide header #scenario {font-size:12px;padding-left:.5em}
+}
+@media(max-width:980px){
+  .wide .brand h1 {font-size:15px}
+  .wide nav button {padding-inline:.9em}
 }

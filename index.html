@@ -8,29 +8,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <title>隧道微震监测</title>
+<script>
+  // All entry points resolve the scenario before issuing any data requests.
+  const params = new URLSearchParams(location.search)
+  document.documentElement.dataset.scenario =
+    params.get('mode') === 'wall' || (params.get('mode') !== 'drive' && params.get('scenario') === 'wall') ? 'wall' : 'drive'
+</script>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=466a9380f3">
-<link rel="stylesheet" href="./console.css?v=466a9380f3">
-<link rel="stylesheet" href="./mobile.css?v=466a9380f3">
-<link rel="stylesheet" href="./lab.css?v=466a9380f3">
+<link rel="stylesheet" href="./styles.css?v=3eb7bfd17b">
+<link rel="stylesheet" href="./console.css?v=3eb7bfd17b">
+<link rel="stylesheet" href="./mobile.css?v=3eb7bfd17b">
+<link rel="stylesheet" href="./lab.css?v=3eb7bfd17b">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <!-- Keep all modules local. Discover the model at the same time as the UI. -->
-<link rel="modulepreload" href="./app.js?v=466a9380f3">
-<link rel="modulepreload" href="./zoom.js?v=466a9380f3">
-<link rel="modulepreload" href="./console.js?v=466a9380f3">
-<link rel="modulepreload" href="./cutter-dial.js?v=466a9380f3">
-<link rel="modulepreload" href="./frequency.js?v=466a9380f3">
-<link rel="modulepreload" href="./shield-rig.js?v=466a9380f3">
-<link rel="modulepreload" href="./remote.js?v=466a9380f3">
-<link rel="modulepreload" href="./icons.js?v=466a9380f3">
-<link rel="modulepreload" href="./plots.js?v=466a9380f3">
-<link rel="modulepreload" href="./review.js?v=466a9380f3">
-<link rel="modulepreload" href="./audio.js?v=466a9380f3">
-<link rel="modulepreload" href="./preview.js?v=466a9380f3">
-<link rel="preload" as="fetch" crossorigin href="./data/config.json?v=466a9380f3">
-<link rel="preload" as="fetch" crossorigin href="./data/events.json?v=466a9380f3">
-<link rel="preload" as="fetch" crossorigin href="./data/telemetry.json?v=466a9380f3">
+<link rel="modulepreload" href="./app.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./zoom.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./console.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./cutter-dial.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./frequency.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./shield-rig.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./remote.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./icons.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./plots.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./review.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./audio.js?v=3eb7bfd17b">
+<link rel="modulepreload" href="./preview.js?v=3eb7bfd17b">
 <script>
+for (const name of ['./data/config.json?v=3eb7bfd17b','./data/events.json?v=3eb7bfd17b','./data/telemetry.json?v=3eb7bfd17b']) {
+  const link = document.createElement('link')
+  link.rel = 'preload'
+  link.as = 'fetch'
+  link.crossOrigin = 'anonymous'
+  link.href = document.documentElement.dataset.scenario === 'wall' ? name.replace('/data/','/data/wall/') : name
+  document.head.append(link)
+}
 if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('still')) {
   function hint(url, kind) {
     const link = document.createElement('link')
@@ -42,7 +53,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   }
   for (const file of ['env/mine.glb','equip/modules.glb','shield/tbm.glb','equip/layout.json']) hint('assets/'+file,'fetch')
   for (const name of ['world','wall','shield','probes','section','vendor/three.module','vendor/meshopt_decoder',
-      'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js'+(name.startsWith('vendor/')?'':'?v=466a9380f3'))
+      'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js'+(name.startsWith('vendor/')?'':'?v=3eb7bfd17b'))
   for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
 }
 </script>
@@ -75,7 +86,11 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 <canvas id="world" aria-label="隧道三维场景，拖动转动视角，使用方向键移动"></canvas>
 <div id="shade" class="ui"></div>
 <header class="ui">
-  <div class="brand"><img src="mark.svg" alt=""><h1>隧道微震监测</h1></div>
+  <div class="brand"><img src="mark.svg" alt=""><h1>隧道微震监测</h1>
+    <label class="select scenario"><select id="scenario" aria-label="震源类型" title="切换震源类型将重新载入记录">
+      <option value="drive">随掘震源</option><option value="wall">壁面震源</option>
+    </select><i data-i="down"></i></label>
+  </div>
   <nav aria-label="显示模式">
     <button data-mode="tour" class="active"><i data-i="cube"></i>隧道漫游</button>
     <button data-mode="cutaway"><i data-i="layers"></i>震源剖视</button>
@@ -92,7 +107,8 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 <span class="ui" id="wallMarker" hidden></span>
 <main class="ui" id="main">
   <div class="loc"><i data-i="location"></i><b id="mileage">K0+000</b><span class="divider"></span><span id="motion">自动巡游</span></div>
-  <div id="waveLegend" class="loc" hidden><span><span class="pColor">P</span> / <span class="sColor">S</span> 波前 · 28 ms 慢放示意</span><span class="divider"></span><span>拖动旋转　滚轮缩放</span></div>
+  <div id="waveLegend" class="loc" hidden><span><span class="pColor">P</span> / <span class="sColor">S</span> 波前 · <span id="waveWindow">28 ms 慢放示意</span></span><span class="divider"></span><span>拖动旋转　滚轮缩放</span></div>
+  <button id="trackDrive" class="glass" hidden><i data-i="target"></i>跟随刀盘</button>
   <button id="backSection" class="glass" hidden><i data-i="layers"></i>返回剖视</button>
   <aside id="operations" class="deskOnly" aria-label="施工和环境监测"></aside>
   <aside id="rail" class="glass" aria-label="场景工具">
@@ -111,7 +127,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
     <div id="panelBody"></div>
     <section id="catalogue" class="deskOnly" aria-label="微震事件回放"></section>
   </aside>
-  <button id="wallQuick" class="glass" data-wall-view hidden><i data-i="target"></i>壁面特写</button>
+  <button id="wallQuick" class="glass" data-wall-view hidden><i data-i="target"></i><span id="sourceViewLabel">壁面特写</span></button>
   <button id="unfold" class="icon glass" aria-label="展开监测面板" title="展开监测面板" hidden><i data-i="panel"></i><span id="panelChip"></span></button>
   <div id="compactTools" class="glass" aria-label="场景快捷操作">
     <button id="openShield" data-device="TBM-01"><span class="rotor"></span>盾构机</button>
@@ -228,6 +244,6 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 }
 </script>
 <noscript>请启用 JavaScript 查看隧道监测场景。</noscript>
-<script type="module" src="./app.js?v=466a9380f3"></script>
+<script type="module" src="./app.js?v=3eb7bfd17b"></script>
 </body>
 </html>

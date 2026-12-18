@@ -75,7 +75,7 @@ function peak(d,lo,hi) {
   for(const key of axes) for(let i=lo;i<hi;i++) p=Math.max(p,Math.abs(d[key][i]||0))
   return Math.max(p*1.06,1e-6)
 }
-export function stream(el,d,end,span){
+export function stream(el,d,end,span,shot=false){
   const a=surface(el)
   if(!a)return
   // A fixed preview of the recording's first second avoids an empty chart at 00:00.
@@ -92,6 +92,11 @@ export function stream(el,d,end,span){
   })
   const cursor=preview?l+width*end/span:w-right
   stroke(c,cursor,0,cursor,h,'#74e8deba')
+  if(shot){
+    const origin=l+width*(1-.18/span)
+    stroke(c,origin,0,origin,h,'#ffbd58')
+    text(c,origin-6,8,'激发', '#ffca7e','right')
+  }
   if(preview&&!right)text(c,w-3,7,'首秒预览',grey,'right')
 }
 function box(a,l=44,r=13,b=25,t=10){

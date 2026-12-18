@@ -1,13 +1,13 @@
 import {MeshoptDecoder} from './vendor/meshopt_decoder.js';
 import * as T from 'three';
-import {attachZoom} from './zoom.js?v=466a9380f3';
+import {attachZoom} from './zoom.js?v=3eb7bfd17b';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {mountLabels} from './probes.js?v=466a9380f3';
-import {mix} from './audio.js?v=466a9380f3';
-import {installShield} from './shield.js?v=466a9380f3';
-import {wallSource} from './wall.js?v=466a9380f3';
-import {makeSection} from './section.js?v=466a9380f3';
+import {mountLabels} from './probes.js?v=3eb7bfd17b';
+import {mix} from './audio.js?v=3eb7bfd17b';
+import {installShield,cutterPoint} from './shield.js?v=3eb7bfd17b';
+import {wallSource} from './wall.js?v=3eb7bfd17b';
+import {makeSection} from './section.js?v=3eb7bfd17b';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
 const route=[
@@ -37,6 +37,13 @@ const route=[
 ];
 function faceCamera(offset=0,rise=.08,zoom=1){
   return [V(offset,119.35+6.88*zoom,2.21+rise),V(.04,119.35,1.81),54];
+}
+// A short insert during patrol and a longer tracking shot for manual inspection.
+// Leave the axis in frame so rotation around it is visible.
+function contactCamera(s,aspect){
+  const [x,y,z]=cutterPoint(s)
+  const weight=aspect<1?.16:.19
+  return [V((aspect<1?.08:.65)+x*.22,y+(aspect<1?6.16:6.55),2.45+(z-2.21)*.15),V(x*weight,y,2.21+(z-2.21)*weight),49]
 }
 function drive(t){
   if(t>=57.5&&t<65){
@@ -279,10 +286,12 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const dt=clamp(q.dt||1/60,.001,.075);
     resize();
     if(cutaway){
-      labels.hide();wall.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s,zoom);
+      labels.hide();wall.hide(); section.render(renderer,t,event,q.selected,(q.atShot??s).offline||[],camera.aspect,q.guided,s,zoom,q.atShot);
       mix(t,s,94,0,playing,event);return;
     }
-    if(tour){manual=false;focus=null;orbit=null;lookAt(...drive(t))}
+    const track=q.driving&&(q.selected==='wall'||(tour&&((t>=37.8&&t<42.1)||(t>=52&&t<54.2))));
+    if(track){manual=false;focus=null;orbit=null;lookAt(...contactCamera(s,camera.aspect))}
+    else if(tour){manual=false;focus=null;orbit=null;lookAt(...drive(t))}
     else if(orbit)lookAt(...faceCamera(...orbit))
     else if(focus){
       const k=1-Math.exp(-dt*6.8);
@@ -333,8 +342,9 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const base=clamp(camera.aspect/.99,.62,1)*(wide?clamp(camera.aspect/1.64,.75,.945):1);
     zoom.project(camera,width,height,base,0,wide?.046:0);
     camera.updateMatrixWorld();
-    if(front)wall.hide();
-    if(front||wall.update(q,camera))labels.hide();
+    const showSource=q.driving?front:!front;
+    if(!showSource)wall.hide();
+    if((showSource&&wall.update(q,camera))||front)labels.hide();
     else labels.update(camera,q,width,height);
     mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
     renderer.render(scene,camera);
@@ -350,6 +360,10 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   function home(){fly(...drive(0))}
   function look(id,view='face'){
     if(id==='wall'){
+      // The first frame of drive focus uses the current interpolated cutter pose.
+      if(document.documentElement.dataset.scenario==='drive'){
+        zoom.reset();keys.clear();manual=false;focus=null;orbit=null;return;
+      }
       const [x,y,z]=view;
       zoom.reset();keys.clear();manual=false;focus=null;orbit=null;
       lookAt(V(Math.sign(x)*.44,y-2.16,1.57),V(x,y,z),57);

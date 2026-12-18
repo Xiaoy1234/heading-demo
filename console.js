@@ -1,6 +1,7 @@
-import {cutterDial,updateDial} from './cutter-dial.js?v=466a9380f3'
-import {icon} from './icons.js?v=466a9380f3'
-import {fmt} from './plots.js?v=466a9380f3'
+import {cutterDial,updateDial} from './cutter-dial.js?v=3eb7bfd17b'
+import {icon} from './icons.js?v=3eb7bfd17b'
+import {fmt} from './plots.js?v=3eb7bfd17b'
+const timestamp=e=>e.driveTime??e.t
 const $=id=>document.getElementById(id)
 const accents={ch4:'#54ebce',wind:'#6cbfff',dust:'#f7b567',temp:'#f48c81',separation:'#ac9eff'}
 const powerField=(key,label,unit)=>`<span>${label}<b data-value="${key}"></b><small>${unit}</small></span>`
@@ -53,7 +54,7 @@ export function initConsole({overview,reading,events,clock,openLog,onStation}) {
     $('recordList').innerHTML=events.map(e=>{
       const peaks=e.picks.filter(p=>p.enabled&&Number.isFinite(p.peak)).map(p=>p.peak)
       return `<button class="eventColumns" data-event="${e.id}" title="查看 ${e.id} 震源">
-        <b>${e.id}</b><span>${clock(e.t)}</span><span>${peaks.length?fmt(Math.max(...peaks),2):'—'}</span><span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span></button>`
+        <b>${e.id}</b><span>${clock(timestamp(e))}</span><span>${peaks.length?fmt(Math.max(...peaks),2):'—'}</span><span class="grade ${e.quality==='A'?'':'warn'}">${e.quality}</span></button>`
     }).join('')
     lastCount=-1; lastEvent=null
   }
@@ -84,7 +85,7 @@ export function initConsole({overview,reading,events,clock,openLog,onStation}) {
       updateDial(dial,state.sample)
       $('driveMode').textContent=state.sample.shieldState
     }
-    const count=events.filter(e=>e.t<=state.time).length
+    const count=events.filter(e=>timestamp(e)<=state.time).length
     if(lastCount===count)return
     lastCount=count
     $('triggered').textContent='已触发 '+count+' / '+events.length

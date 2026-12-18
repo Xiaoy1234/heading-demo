@@ -1,7 +1,9 @@
 import * as T from 'three'
 
+import {cutterPoint} from './shield.js?v=3eb7bfd17b'
+
 // Physical coordinates are right / chainage / up. Only the surface decal has
-// a small depth bias. Its origin and the projected pin stay at the wall point.
+// a small depth bias. Its origin and the projected pin stay at the rolling contact or wall point.
 export function wallSource(scene,canvas){
   const anchor=new T.Group(),decal=new T.Group()
   anchor.name='Wall source'
@@ -38,14 +40,19 @@ export function wallSource(scene,canvas){
   const hide=()=>{anchor.visible=false;pin.hidden=true}
   hide()
   function update(q,camera){
-    const ev=q.event,detail=q.selected==='wall',age=q.time-ev?.wallTime
-    if(q.cutaway||!ev?.wall||(!detail&&(q.selected||age<0||age>4.7))){hide();return false}
-    const [x,y,z]=ev.wall
+    const ev=q.event,detail=q.selected==='wall',moving=q.driving
+    const age=q.time-(ev?.driveTime??ev?.wallTime??0)
+    const active=q.sample.advanceRate>0
+    if(q.cutaway||(moving?!active:(!ev?.wall||(!detail&&(q.selected||age<0||age>4.7))))){
+      hide();return false
+    }
+    const [x,y,z]=moving?cutterPoint(q.sample):ev.wall
     anchor.position.set(x,z,-y)
-    anchor.rotation.y=-Math.sign(x)*Math.PI/2
+    anchor.rotation.y=moving?Math.PI:-Math.sign(x)*Math.PI/2
     anchor.visible=true
-    const phase=(age%1.8+1.8)%1.8/1.8
-    const fade=detail?1:T.MathUtils.smoothstep(4.7-age,0,.65)
+    const cycle=moving?1.22:1.8
+    const phase=(age%cycle+cycle)%cycle/cycle
+    const fade=detail||moving?1:T.MathUtils.smoothstep(4.7-age,0,.65)
     for(const o of decal.children)o.material.opacity=o.material.userData.initialOpacity*fade
     halo.material.opacity=fade*(.73+.21*Math.cos(phase*2*Math.PI))
     pulses.forEach((o,i)=>{
@@ -61,10 +68,14 @@ export function wallSource(scene,canvas){
     const inView=projection.z>0&&projection.z<1&&cx>edge&&cx<innerWidth-edge&&cy>rect.top+45&&cy<rect.bottom-35
     pin.hidden=!inView||q.clean
     if(pin.hidden)return false
-    if(pin.dataset.event!==ev.id){
-      pin.textContent=ev.id+' · '+(x>0?'右':'左')+'壁震源'
-      pin.dataset.event=ev.id
-      pin.dataset.wall=ev.wall.join(',')
+    if(moving)pin.dataset.drive=[x,y,z].join(',')
+    const event=ev?.id||''
+    const text=moving?(ev&&age>=0&&age<1.2?event+' · 刀盘震源':'刀盘震源 · 破岩中'):
+      event+' · '+(x>0?'右':'左')+'壁震源'
+    if(pin.textContent!==text)pin.textContent=text
+    if(pin.dataset.event!==event){
+      pin.dataset.event=event
+      if(!moving)pin.dataset.wall=ev.wall.join(',')
     }
     const offset=rect.height<150?Math.min(27,rect.height*.21):Math.min(115,Math.max(44,rect.height*.142))
     const down=cy-offset<rect.top+(narrow?80:114)

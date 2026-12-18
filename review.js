@@ -1,5 +1,5 @@
-import {fmt,wave,waveTime,spectrum,spectrogram,empty} from './plots.js?v=466a9380f3'
-import {icon} from './icons.js?v=466a9380f3'
+import {fmt,wave,waveTime,spectrum,spectrogram,empty} from './plots.js?v=3eb7bfd17b'
+import {icon} from './icons.js?v=3eb7bfd17b'
 const $=id=>document.getElementById(id)
 const chart=['wave','fft','spectrogram']
 const columns=['id','p','snr','residual']
@@ -57,7 +57,7 @@ export function createReview({api,events,config,choose,stationChange,save,clock}
   $('inspectWave').onclick=()=>tab(false)
   $('previousEvent').onclick=()=>choose(events[$('eventChoice').selectedIndex-1].id)
   $('nextEvent').onclick=()=>choose(events[$('eventChoice').selectedIndex+1].id)
-  $('eventChoice').innerHTML=events.map(e=>`<option value="${e.id}">${e.id}　${clock(e.t)}</option>`).join('')
+  $('eventChoice').innerHTML=events.map(e=>`<option value="${e.id}">${e.id}　${clock(e.driveTime??e.t)}</option>`).join('')
   $('eventChoice').onchange=e=>choose(e.target.value)
   $('labStation').onchange=e=>setStation(e.target.value)
   $('bands').onclick=e=>{
