@@ -28,10 +28,6 @@
   header .brand { gap:8px }
   header .brand img { height:27px }
   header .brand h1 { font-size:16px; letter-spacing:.03em; font-weight:650; line-height:1.3 }
-  header .badge {
-    color:var(--accent); font-size:11px; padding:2px 6px; letter-spacing:.03em;
-    background:#4ae4cd11; border-color:#4ae4cd35; border-radius:6px;
-  }
   header .status .icon { height:44px; width:42px; color:#d0e2f2 }
   header .status .active { color:var(--accent) }
   header .status .ico { width:19px; height:19px }
@@ -196,7 +192,6 @@
   body.scopeOpen #phases button.active { color:var(--accent) }
   @media (min-width:700px) {
     header #stationCount,header #online,header .status .divider { display:none }
-    header .brand .badge { display:inline }
     footer.glass { --deck:60px }
     .scopeOpen footer.glass { --deck:84px }
     :root { --foot:62px }
@@ -213,7 +208,6 @@
     body.scopeOpen #phases button { font-size:13px; min-height:36px }
   }
   @media (min-width:531px) and (max-width:800px) {
-    header .brand .badge { display:none }
     header .brand h1 { display:block }
     header nav button { padding-inline:7px; font-size:13px }
   }
@@ -224,7 +218,6 @@
       padding-bottom:7px;
     }
     header .brand h1 { display:block }
-    header .brand .badge { display:inline }
     header nav { grid-row:2; grid-column:1/-1; height:44px }
     header nav button { padding-inline:4px; flex:1 }
   }
@@ -237,7 +230,6 @@
     :root { --edge:8px }
     header .brand { gap:6px }
     header .brand h1 { font-size:14px }
-    header .brand .badge { font-size:10px }
     header nav button { font-size:13px; gap:4px }
     header .brand img { height:23px }
     header .status .icon { width:40px }
@@ -256,7 +248,6 @@
     #toggleScope { gap:4px; padding-inline:8px; font-size:13px }
   }
   @media (max-width:344px) {
-    header .brand .badge { padding-inline:4px }
     .shieldFocus #unfold .ico { display:none }
     footer .clock span { display:none }
     #compactTools .ico,#compactTools .rotor { width:15px; height:15px }
@@ -270,7 +261,6 @@
     }
     header .brand h1 { display:none }
     header .brand img { height:25px }
-    header .badge { display:inline }
     header nav { height:40px }
     header nav button { font-size:13px }
     main .loc { display:none }
@@ -308,7 +298,7 @@
     footer .clock span { display:none }
   }
   @media (max-height:530px) and (max-width:760px) {
-    header .brand .badge,footer #restart { display:none }
+    footer #restart { display:none }
     body.scopeOpen #phases button { font-size:0 }
     body.scopeOpen #phases button:after { content:attr(data-short); font-size:12px }
   }

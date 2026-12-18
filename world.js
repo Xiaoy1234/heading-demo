@@ -2,10 +2,10 @@ import {MeshoptDecoder} from './vendor/meshopt_decoder.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {mountLabels} from './probes.js?v=99f22542a9';
-import {mix} from './audio.js?v=99f22542a9';
-import {installShield} from './shield.js?v=99f22542a9';
-import {makeSection} from './section.js?v=99f22542a9';
+import {mountLabels} from './probes.js?v=791f9a0b6e';
+import {mix} from './audio.js?v=791f9a0b6e';
+import {installShield} from './shield.js?v=791f9a0b6e';
+import {makeSection} from './section.js?v=791f9a0b6e';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
 const route=[

@@ -40,7 +40,6 @@ header { position:fixed; inset:0 0 auto; height:var(--bar); display:flex; justif
 .brand,.status,.loc,.panelTitle,.lineTitle,.actions,.labTop,.waveStats { display:flex; align-items:center }
 .brand { gap:.84rem; white-space:nowrap }
 .brand img { height:calc(var(--bar)*.58); max-width:3rem }
-.badge { font-size:max(.79rem,11px); letter-spacing:.07em; color:var(--accent); border:1px solid #58dfd139; background:#48e1d012; padding:.23em .6em; border-radius:5px }
 nav { position:absolute; inset:0 auto 0 50%; transform:translateX(-50%); display:flex; gap:.42rem }
 nav button { position:relative; height:100%; font-size:1.04rem; padding:0 1.22em; color:var(--muted); font-weight:500; gap:.56em }
 nav button.active { background:linear-gradient(0deg,rgba(80,227,217,.122),transparent) }
@@ -238,7 +237,7 @@ tr.excluded { color:#91a7b8 }
   #sampling { display:none }
 }
 @media (max-width:1080px) {
-  .badge,#stationCount,.status .divider,.online#online { display:none }
+  #stationCount,.status .divider,.online#online { display:none }
   nav { transform:none; position:static; height:100% }
   .scope { grid-template-columns:160px minmax(0,1fr) 170px }
   .labContext,#stats { display:none }
@@ -401,9 +400,6 @@ tr.excluded { color:#91a7b8 }
   #reviewNote { font-size:13px; min-height:0 }
   #quality .dataSplit { min-height:0 }
 }
-@media (min-width:700px) and (max-width:900px), (orientation:portrait) and (min-width:700px) and (max-width:1200px), (min-width:700px) and (max-height:530px) {
-  .badge { display:inline; font-size:10px }
-}
 @media (max-width:699px) {
   :root { --edge:8px; --foot:144px; --bar:50px; --pad:10px }
   .brand h1 { display:none }
@@ -453,7 +449,6 @@ tr.excluded { color:#91a7b8 }
   header { display:grid; grid-template-rows:44px 44px; grid-template-columns:1fr auto; padding-top:0 }
   .brand h1 { display:block; font-size:14px }
   .brand img { height:24px }
-  .badge { display:inline; font-size:10px; padding:2px 4px }
   .status { justify-self:end }
   nav { grid-row:2; grid-column:1 / -1; display:flex; height:44px; justify-content:space-evenly }
   nav button { flex:1; height:100%; gap:5px; font-size:13px }
@@ -464,7 +459,6 @@ tr.excluded { color:#91a7b8 }
   .channel h2 { font-size:11px }
 }
 @media (max-width:359px) {
-  .badge { display:none }
   .brand h1 { font-size:13px }
   .sectionView #unfold svg { display:none }
   #compactTools button { padding-inline:10px }

@@ -7,25 +7,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
-<title>隧道微震监测 | 仿真演示</title>
+<title>隧道微震监测</title>
 <link rel="icon" href="./mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="./styles.css?v=99f22542a9">
-<link rel="stylesheet" href="./console.css?v=99f22542a9">
-<link rel="stylesheet" href="./mobile.css?v=99f22542a9">
-<link rel="stylesheet" href="./lab.css?v=99f22542a9">
+<link rel="stylesheet" href="./styles.css?v=791f9a0b6e">
+<link rel="stylesheet" href="./console.css?v=791f9a0b6e">
+<link rel="stylesheet" href="./mobile.css?v=791f9a0b6e">
+<link rel="stylesheet" href="./lab.css?v=791f9a0b6e">
 <script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script>
 <!-- Keep all modules local. Discover the model at the same time as the UI. -->
-<link rel="modulepreload" href="./app.js?v=99f22542a9">
-<link rel="modulepreload" href="./console.js?v=99f22542a9">
-<link rel="modulepreload" href="./cutter-dial.js?v=99f22542a9">
-<link rel="modulepreload" href="./frequency.js?v=99f22542a9">
-<link rel="modulepreload" href="./shield-rig.js?v=99f22542a9">
-<link rel="modulepreload" href="./remote.js?v=99f22542a9">
-<link rel="modulepreload" href="./icons.js?v=99f22542a9">
-<link rel="modulepreload" href="./plots.js?v=99f22542a9">
-<link rel="modulepreload" href="./review.js?v=99f22542a9">
-<link rel="modulepreload" href="./audio.js?v=99f22542a9">
-<link rel="modulepreload" href="./preview.js?v=99f22542a9">
+<link rel="modulepreload" href="./app.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./console.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./cutter-dial.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./frequency.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./shield-rig.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./remote.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./icons.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./plots.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./review.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./audio.js?v=791f9a0b6e">
+<link rel="modulepreload" href="./preview.js?v=791f9a0b6e">
 <link rel="preload" as="fetch" crossorigin href="./data/config.json">
 <link rel="preload" as="fetch" crossorigin href="./data/events.json">
 <link rel="preload" as="fetch" crossorigin href="./data/telemetry.json">
@@ -41,7 +41,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   }
   for (const file of ['env/mine.glb','equip/modules.glb','shield/tbm.glb','equip/layout.json']) hint('assets/'+file,'fetch')
   for (const name of ['world','shield','probes','section','vendor/three.module','vendor/meshopt_decoder',
-      'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js'+(name.startsWith('vendor/')?'':'?v=99f22542a9'))
+      'vendor/addons/loaders/GLTFLoader','vendor/addons/utils/BufferGeometryUtils','vendor/addons/objects/Reflector']) hint(name+'.js'+(name.startsWith('vendor/')?'':'?v=791f9a0b6e'))
   for (const name of ['ao','indirect']) hint('assets/env/'+name+'.png','image')
 }
 </script>
@@ -59,7 +59,6 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 .bootBrand,.bootRow {display:flex; align-items:center; gap:13px}
 #boot .bootBrand img {width:clamp(31px,3vw,48px)}
 #boot .bootBrand h2 {font-size:clamp(18px,2vw,28px); font-weight:600; letter-spacing:.05em}
-#boot .bootBrand b {border:1px solid #75fbeb66; background:#0a393bb5; color:#81fff3; font-size:12px; padding:3px 7px; border-radius:4px; font-weight:500}
 #boot .bootRow {justify-content:space-between; color:#bad2dc; font-size:14px}
 #boot #loading {color:#e8faff; font-size:clamp(15px,1.25vw,20px); font-weight:500;letter-spacing:.05em}
 #boot .loadTrack {width:100%; position:relative; margin:18px 0 12px; background:#9cd6e333}
@@ -68,14 +67,14 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
 #stillLink {color:#76f3e7;text-decoration:none; padding:8px 0 8px 10px}
 #stillLink:hover {text-decoration:underline}
 #retry {margin-top:8px}
-@media(max-width:670px){.bootCount{display:none}#boot .bootRow {font-size:12px;gap:3px}.bootBrand{gap:8px}#boot .bootBrand b{font-size:10px}}
+@media(max-width:670px){.bootCount{display:none}#boot .bootRow {font-size:12px;gap:3px}.bootBrand{gap:8px}}
 @media(prefers-reduced-motion:reduce){#boot .loadTrack::after{animation:none}}
 </style></head>
 <body>
 <canvas id="world" aria-label="隧道三维场景，拖动转动视角，使用方向键移动"></canvas>
 <div id="shade" class="ui"></div>
 <header class="ui">
-  <div class="brand"><img src="mark.svg" alt=""><h1>隧道微震监测</h1><span class="badge">仿真演示</span></div>
+  <div class="brand"><img src="mark.svg" alt=""><h1>隧道微震监测</h1></div>
   <nav aria-label="显示模式">
     <button data-mode="tour" class="active"><i data-i="cube"></i>隧道漫游</button>
     <button data-mode="cutaway"><i data-i="layers"></i>震源剖视</button>
@@ -193,10 +192,10 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   </div>
 </section>
 <div id="boot">
-  <div class="bootBrand"><img src="mark.svg" alt=""><h2>隧道微震监测</h2><b>仿真演示</b></div>
+  <div class="bootBrand"><img src="mark.svg" alt=""><h2>隧道微震监测</h2></div>
   <div class="bootFoot">
     <div class="bootRow">
-      <span id="loading" role="status">正在载入仿真数据</span>
+      <span id="loading" role="status">正在载入监测数据</span>
       <span class="bootCount">12 台检波器　/　4 kHz　/　90 s</span>
     </div>
     <div class="loadTrack"><div id="load"></div></div>
@@ -219,7 +218,7 @@ if (window.WebGL2RenderingContext && !new URLSearchParams(location.search).has('
   }
 }
 </script>
-<noscript>请启用 JavaScript 运行本地仿真。</noscript>
-<script type="module" src="./app.js?v=99f22542a9"></script>
+<noscript>请启用 JavaScript 查看隧道监测场景。</noscript>
+<script type="module" src="./app.js?v=791f9a0b6e"></script>
 </body>
 </html>

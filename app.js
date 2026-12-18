@@ -1,9 +1,9 @@
-import {initConsole} from './console.js?v=99f22542a9'
-import {drawFrequency} from './frequency.js?v=99f22542a9'
-import {addShield,sampleShield} from './shield-rig.js?v=99f22542a9'
-import {icon,setupIcons} from './icons.js?v=99f22542a9'
-import {fmt,stream,spark,empty} from './plots.js?v=99f22542a9'
-import {createReview} from './review.js?v=99f22542a9'
+import {initConsole} from './console.js?v=791f9a0b6e'
+import {drawFrequency} from './frequency.js?v=791f9a0b6e'
+import {addShield,sampleShield} from './shield-rig.js?v=791f9a0b6e'
+import {icon,setupIcons} from './icons.js?v=791f9a0b6e'
+import {fmt,stream,spark,empty} from './plots.js?v=791f9a0b6e'
+import {createReview} from './review.js?v=791f9a0b6e'
 
 const $=id=>document.getElementById(id)
 const all=selector=>document.querySelectorAll(selector)
@@ -50,7 +50,7 @@ const chartSpan=1
 setupIcons()
 $('retry').onclick=()=>location.reload()
 
-import {api} from './remote.js?v=99f22542a9'
+import {api} from './remote.js?v=791f9a0b6e'
 function notice(message){
   clearTimeout(noticeTimer)
   $('notice').textContent=message; $('notice').hidden=false
@@ -651,7 +651,7 @@ function worldState(dt){
 
 async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
-    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=99f22542a9'),import('./audio.js?v=99f22542a9')
+    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=791f9a0b6e'),import('./audio.js?v=791f9a0b6e')
   ])
   config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
   phases=config.timeline.map(({t,state})=>[t,state])

@@ -1,6 +1,6 @@
-import {cutterDial,updateDial} from './cutter-dial.js?v=99f22542a9'
-import {icon} from './icons.js?v=99f22542a9'
-import {fmt} from './plots.js?v=99f22542a9'
+import {cutterDial,updateDial} from './cutter-dial.js?v=791f9a0b6e'
+import {icon} from './icons.js?v=791f9a0b6e'
+import {fmt} from './plots.js?v=791f9a0b6e'
 const $=id=>document.getElementById(id)
 const accents={ch4:'#54ebce',wind:'#6cbfff',dust:'#f7b567',temp:'#f48c81',separation:'#ac9eff'}
 const powerField=(key,label,unit)=>`<span>${label}<b data-value="${key}"></b><small>${unit}</small></span>`

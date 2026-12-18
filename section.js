@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {placeShield} from './shield.js?v=99f22542a9';
+import {placeShield} from './shield.js?v=791f9a0b6e';
 const V=([x,y,z])=>new T.Vector3(x,z,-y);
 const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});
 function label(str,color,width) {

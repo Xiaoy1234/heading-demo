@@ -29,7 +29,6 @@ body.wide {
 .wide .brand {gap:.76rem}
 .wide .brand h1 {font-size:clamp(18px,1.37vw,30px);font-weight:650;letter-spacing:.065em}
 .wide .brand img {height:2.75rem;filter:drop-shadow(0 0 8px #4be2cf30)}
-.wide .badge {padding:.24em .62em;border-radius:5px;letter-spacing:.04em;background:#3eebda10;color:#7af1dc;font-size:max(.83rem,11px)}
 .wide nav {gap:.22rem;align-items:stretch}
 .wide nav button {font-size:1.08rem;letter-spacing:.045em;font-weight:550;padding-inline:1.7em;gap:.67em}
 .wide nav button.active {background:linear-gradient(0deg,#3bf4de22,transparent 90%);color:#76f7e1}
