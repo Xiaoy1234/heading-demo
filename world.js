@@ -1,11 +1,12 @@
 import {MeshoptDecoder} from './vendor/meshopt_decoder.js';
 import * as T from 'three';
+import {attachZoom} from './zoom.js?v=0e0c254078';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {Reflector} from 'three/addons/objects/Reflector.js';
-import {mountLabels} from './probes.js?v=791f9a0b6e';
-import {mix} from './audio.js?v=791f9a0b6e';
-import {installShield} from './shield.js?v=791f9a0b6e';
-import {makeSection} from './section.js?v=791f9a0b6e';
+import {mountLabels} from './probes.js?v=0e0c254078';
+import {mix} from './audio.js?v=0e0c254078';
+import {installShield} from './shield.js?v=0e0c254078';
+import {makeSection} from './section.js?v=0e0c254078';
 const V=(x,y,z)=>new T.Vector3(x,z,-y), UP=new T.Vector3(0,1,0);
 const clamp=T.MathUtils.clamp, PI=Math.PI;
 const route=[
@@ -221,20 +222,33 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     if(hit&&select)onSelect(hit.object.userData.uid);
     return !!hit;
   }
+  function rotateView(x,y){
+    if(state.cutaway){section.rotate(x,y);return}
+    if(orbit){orbit[0]=clamp(orbit[0]+x*.008,-1.94,1.94);orbit[1]=clamp(orbit[1]+y*.006,-1.43,1.61);return}
+    enter();yaw-=x*.0044;pitch=clamp(pitch-y*.004,-1.38,1.38);
+  }
+  const zoom=attachZoom(canvas,{
+    onTap:e=>pick(e,true),
+    onDrag(x,y,scale){
+      if(state.selected&&!state.cutaway&&scale>1)return true;
+      rotateView(x/scale,y/scale);
+      return false;
+    }
+  });
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button!==0)return;
+    if(e.pointerType==='touch'||e.button!==0)return;
     drag={x:e.clientX,y:e.clientY,sum:0};canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove',e=>{
+    if(e.pointerType==='touch')return;
     if(!drag){canvas.style.cursor=pick(e)?'pointer':'grab';return}
     let x=e.clientX-drag.x,y=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;drag.sum+=Math.abs(x)+Math.abs(y);
     if(drag.sum<4)return;
     canvas.style.cursor='grabbing';
-    if(state.cutaway){section.rotate(x,y);return}
-    if(orbit){orbit[0]=clamp(orbit[0]+x*.008,-1.94,1.94);orbit[1]=clamp(orbit[1]+y*.006,-1.43,1.61);return}
-    enter();yaw-=x*.0044;pitch=clamp(pitch-y*.004,-1.38,1.38);
+    rotateView(x,y);
   });
   canvas.addEventListener('pointerup',e=>{
+    if(e.pointerType==='touch')return;
     if(drag&&drag.sum<4)pick(e,true);drag=null;canvas.style.cursor='grab';
   });
   canvas.addEventListener('pointercancel',()=>drag=null);
@@ -261,7 +275,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     const dt=clamp(q.dt||1/60,.001,.075);
     resize();
     if(cutaway){
-      labels.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s);
+      labels.hide(); section.render(renderer,t,event,q.selected,s.offline||[],camera.aspect,q.guided,s,zoom);
       mix(t,s,94,0,playing,event);return;
     }
     if(tour){manual=false;focus=null;orbit=null;lookAt(...drive(t))}
@@ -312,13 +326,13 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
     // Centre the tour in the clear space above the timeline. Keep the full
     // drawing buffer so a clean view or a drag never needs a new frame target.
     const wide=!q.clean&&document.body.classList.contains('wide');
-    if(wide)camera.setViewOffset(width,height,0,height*.046,width,height);
-    else if(camera.view?.enabled)camera.clearViewOffset();
-    camera.zoom=clamp(camera.aspect/.99,.62,1)*(wide?clamp(camera.aspect/1.64,.75,.945):1);camera.updateProjectionMatrix();
+    const base=clamp(camera.aspect/.99,.62,1)*(wide?clamp(camera.aspect/1.64,.75,.945):1);
+    zoom.project(camera,width,height,base,0,wide?.046:0);
     camera.updateMatrixWorld();if(front)labels.hide();else labels.update(camera,q,width,height);mix(t,s,station,Math.sin(camera.rotation.y),playing,event);
     renderer.render(scene,camera);
   }
   function fly(p,q,fov=48){
+    zoom.reset();
     const rearward=camera.position.z<-119;
     manual=false;orbit=null;keys.clear();
     if(rearward||Math.abs(p.z-camera.position.z)>10||matchMedia('(prefers-reduced-motion: reduce)').matches){
@@ -329,7 +343,7 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   function look(id,view='face'){
     if(id==='TBM-01'){
       if(view==='rear'){fly(V(-.19,104.9,1.57),V(.06,111.34,1.54),60);return}
-      keys.clear();manual=false;focus=null;orbit=[-.58,.23,1.03];lookAt(...faceCamera(...orbit));return
+      zoom.reset();keys.clear();manual=false;focus=null;orbit=[-.58,.23,1.03];lookAt(...faceCamera(...orbit));return
     }
     const o=targets.get(id);if(!o)return;
     const x=o.position.x,s=-o.position.z,z=o.position.y,sign=Math.sign(x);
@@ -344,6 +358,6 @@ export async function createWorld({canvas,config,onSelect,onManual,onProgress=()
   }
   await renderer.compileAsync(scene,camera);
   onProgress(1);
-  return {update:frame,home,focus:look,stopFocus(){const s=clamp(-camera.position.z-1,2,107);fly(V(.18,s,1.68),V(0,s+5,1.45),55)},resize,
+  return {update:frame,home,resetZoom:zoom.reset,focus:look,stopFocus(){const s=clamp(-camera.position.z-1,2,107);fly(V(.18,s,1.68),V(0,s+5,1.45),55)},resize,
     info:()=>({draws:renderer.info.render.calls,triangles:renderer.info.render.triangles})};
 }

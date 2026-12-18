@@ -1,5 +1,5 @@
-import {fmt,wave,waveTime,spectrum,spectrogram,empty} from './plots.js?v=791f9a0b6e'
-import {icon} from './icons.js?v=791f9a0b6e'
+import {fmt,wave,waveTime,spectrum,spectrogram,empty} from './plots.js?v=0e0c254078'
+import {icon} from './icons.js?v=0e0c254078'
 const $=id=>document.getElementById(id)
 const chart=['wave','fft','spectrogram']
 const columns=['id','p','snr','residual']

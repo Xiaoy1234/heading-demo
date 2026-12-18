@@ -328,3 +328,42 @@
     body.scopeOpen #compactTools [data-shield-view],body.scopeOpen #compactTools [data-shield-exit] { font-size:11px }
   }
 }
+
+/* One-handed alternative to the scene pinch. Leave browser pinch enabled
+   outside the 3D viewport, including the analysis forms and tables. */
+#zoomControls {display:none}
+.probes .probe span {touch-action:none}
+@media (any-pointer:coarse), (max-width:900px), (max-height:530px), (orientation:portrait) and (max-width:1200px) {
+  body #zoomControls {
+    display:flex;position:absolute;right:0;bottom:64px;flex-direction:column;
+    align-items:center;background:#091727e8;backdrop-filter:blur(14px);
+    border:1px solid #a8cce73b;border-radius:14px;box-shadow:0 3px 14px #02091633;
+  }
+  #zoomControls button {
+    position:relative;width:46px;height:44px;min-width:44px;touch-action:manipulation;
+    color:#e1ecfb;border-radius:11px;-webkit-tap-highlight-color:transparent;
+  }
+  #zoomControls button:active:not(:disabled) {background:#4ae4cd24;color:var(--accent)}
+  #zoomControls .ico {width:20px;height:20px}
+  #zoomControls #zoomReset {font:500 14px var(--num);color:var(--muted)}
+  #zoomReset::before,#zoomReset::after {content:"";position:absolute;inset:0 8px auto;height:1px;background:var(--line)}
+  #zoomReset::after {top:auto;bottom:0}
+  #zoomControls.magnified #zoomReset {color:var(--accent)}
+  .wide #zoomControls {right:calc(var(--aside) + var(--break));bottom:0}
+  .wide.spacious #zoomControls {right:0}
+  body.toolsOpen #zoomControls,#drawer:not([hidden])~#zoomControls,
+  body.compact #panel:not([hidden])~#zoomControls {display:none}
+}
+@media (max-height:530px) {
+  body #zoomControls {bottom:0}
+}
+@media (max-height:310px), (max-height:440px) and (orientation:landscape), (max-height:600px) and (orientation:portrait) {
+  body.scopeOpen #zoomControls {flex-direction:row-reverse}
+  .scopeOpen #zoomReset::before,.scopeOpen #zoomReset::after {inset:8px auto 8px 0;width:1px;height:auto}
+  .scopeOpen #zoomReset::after {left:auto;right:0}
+}
+@media (max-height:322px) {
+  body #zoomControls {flex-direction:row-reverse}
+  #zoomReset::before,#zoomReset::after {inset:8px auto 8px 0;width:1px;height:auto}
+  #zoomReset::after {left:auto;right:0}
+}

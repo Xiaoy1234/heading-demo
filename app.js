@@ -1,9 +1,9 @@
-import {initConsole} from './console.js?v=791f9a0b6e'
-import {drawFrequency} from './frequency.js?v=791f9a0b6e'
-import {addShield,sampleShield} from './shield-rig.js?v=791f9a0b6e'
-import {icon,setupIcons} from './icons.js?v=791f9a0b6e'
-import {fmt,stream,spark,empty} from './plots.js?v=791f9a0b6e'
-import {createReview} from './review.js?v=791f9a0b6e'
+import {initConsole} from './console.js?v=0e0c254078'
+import {drawFrequency} from './frequency.js?v=0e0c254078'
+import {addShield,sampleShield} from './shield-rig.js?v=0e0c254078'
+import {icon,setupIcons} from './icons.js?v=0e0c254078'
+import {fmt,stream,spark,empty} from './plots.js?v=0e0c254078'
+import {createReview} from './review.js?v=0e0c254078'
 
 const $=id=>document.getElementById(id)
 const all=selector=>document.querySelectorAll(selector)
@@ -50,7 +50,7 @@ const chartSpan=1
 setupIcons()
 $('retry').onclick=()=>location.reload()
 
-import {api} from './remote.js?v=791f9a0b6e'
+import {api} from './remote.js?v=0e0c254078'
 function notice(message){
   clearTimeout(noticeTimer)
   $('notice').textContent=message; $('notice').hidden=false
@@ -142,6 +142,7 @@ function manual(){
   syncButtons()
 }
 function mode(name,automatic=false){
+  world.resetZoom()
   if(state.sound&&name!==state.mode)setAudio(name!=='analysis')
   if(!automatic){state.guided=false; state.eventLock=name!=='tour'}
   if(state.selected)world.stopFocus()
@@ -243,7 +244,7 @@ function toggleDrawer(kind){
   state.drawer=kind
   if(kind==='help'){
     title='操作指南'
-    const tips=compact.matches?[['转动视角','单指拖动'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','展开波形后点选进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
+    const tips=compact.matches?[['转动视角','单指拖动'],['放大或缩小','双指张开、捏合或点 ＋ / −'],['平移画面','放大后双指同向拖动'],['恢复缩放','点右侧倍率'],['设备特写','轻触设备或打开设备索引'],['查看读数','轻触右上角详情'],['切换阶段','展开波形后点选进度条上方标签'],['微调 P 波','每次 − / + 调整 0.25 ms']]:[['转动视角','鼠标拖动'],['移动','W A S D / 方向键 / 滚轮'],['加速','Shift'],['播放或暂停','空格'],['头灯开关','H'],['纯净画面','C'],['退出当前视图','Esc']]
     html=`${tips.map(p=>split(...p)).join('')}
     <p>选择盾构机可切换刀盘正面和盾尾平台。点击设备查看读数。点击事件查看震源，进入信号分析可单击或拖动调整 P 波初至，剔除通道后重新定位。</p>
     <p>本场景使用虚构隧道和合成信号，仅供演示，不用于现场安全判断。</p>`
@@ -651,7 +652,7 @@ function worldState(dt){
 
 async function bootstrap(){
   const [c,ev,tele,worldModule,audioModule]=await Promise.all([
-    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=791f9a0b6e'),import('./audio.js?v=791f9a0b6e')
+    api('/api/config'),api('/api/events'),api('/api/telemetry'),import('./preview.js?v=0e0c254078'),import('./audio.js?v=0e0c254078')
   ])
   config=c;events=ev.events;samples=addShield(tele.samples);setAudio=audioModule.setAudio
   phases=config.timeline.map(({t,state})=>[t,state])

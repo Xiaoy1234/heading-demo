@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {placeShield} from './shield.js?v=791f9a0b6e';
+import {placeShield} from './shield.js?v=0e0c254078';
 const V=([x,y,z])=>new T.Vector3(x,z,-y);
 const mat=(color,opacity=1)=>new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});
 function label(str,color,width) {
@@ -65,14 +65,15 @@ export function makeSection(config,onSelect,shield){
   scene.add(tag,error);
   const waves=[1,2].map(i=>{const w=new T.Mesh(sphere,mat(i===1?0xffb257:0x60bbf1,.12));scene.add(w);return w});
   let angle=1.20,elev=.405,dist=69;
-  function render(renderer,t,ev,sel,offline,aspect,guided,s){
+  function render(renderer,t,ev,sel,offline,aspect,guided,s,zoom){
     placeShield(machine,head,s);
     const passage=guided?T.MathUtils.smootherstep(t,65,67.7):1;
     const az=angle-(1-passage)*.9;
     const both=document.body.classList.contains('wide')&&!document.body.matches('.spacious,.clean');
     const r=dist*Math.max(1,(both?2.12:1.65)/aspect)*(.77+.23*passage);
     camera.position.copy(target).add(new T.Vector3(Math.sin(az)*Math.cos(elev),Math.sin(elev),Math.cos(az)*Math.cos(elev)).multiplyScalar(r));
-    camera.aspect=aspect;camera.lookAt(target);camera.setViewOffset(1000*aspect,1000,both||aspect<1?0:49*aspect,aspect<1?0:62,1000*aspect,1000);camera.updateProjectionMatrix();
+    camera.aspect=aspect;camera.lookAt(target);
+    zoom.project(camera,1000*aspect,1000,1,both||aspect<1?0:.049,aspect<1?0:.062);
     source.visible=tag.visible=Boolean(ev?.pos);error.visible=!!ev?.sigma&&source.visible;
     if(source.visible){
       const p=V(ev.pos);source.position.copy(p);tag.position.copy(p);tag.position.y+=2.05;
