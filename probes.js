@@ -4,6 +4,7 @@ export function mountLabels(targets,onSelect){
   const layer=document.createElement('div')
   layer.className='ui probes'
   document.body.appendChild(layer)
+  const canvas=document.getElementById("world")
   const list=[]
   for(const [id,device] of targets){
     if(!id.startsWith('MS'))continue
@@ -24,6 +25,7 @@ export function mountLabels(targets,onSelect){
     const now=performance.now()
     if(!layer.hidden&&now-timestamp<14)return
     timestamp=now;layer.hidden=false
+    const viewport=canvas.getBoundingClientRect()
     const slim=width<=900||height<530, limit=slim?1:3
     const right=document.querySelector('#panel:not([hidden])')?.getBoundingClientRect().left||width
     const visible=[]
@@ -33,12 +35,12 @@ export function mountLabels(targets,onSelect){
       if(item.distance<1.55||item.distance>17)continue
       point.copy(anchor).project(camera)
       if(point.z<=0||point.z>1)continue
-      const x=(point.x+1)*width*.5, y=(1-point.y)*height*.5
-      if(x<(slim?18:87)||x>right-20||y<Math.min(133,height*.23)||y>height*.76)continue
-      const dir=(x<width*.47||x<175||y<height*.3)&&x+161<right?1:-1
+      const x=viewport.left+(point.x+1)*viewport.width*.5, y=viewport.top+(1-point.y)*viewport.height*.5
+      if(x<(slim?18:87)||x>right-20||y<Math.min(133,height*.23)||y>viewport.top+height*(slim?.82:.76))continue
+      const dir=(x<width*.47||x<175||y<viewport.top+height*.3)&&x+161<right?1:-1
       if((dir<0&&x<160)||(dir>0&&x+153>right))continue
       const down=y<(slim?224:157)
-      if(down&&y+75>=height*.73)continue
+      if(down&&y+75>=viewport.top+height*.78)continue
       if(slim&&y<182)continue
       item.x=x;item.y=y;item.dir=dir;item.down=down
       item.cx=x+dir*91;item.cy=y+(down?59:-59)
